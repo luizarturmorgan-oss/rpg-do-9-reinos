@@ -6,6 +6,12 @@ RPG de fantasia em 3D que roda direto no navegador, no celular e no computador. 
 
 ![Capa do jogo](capa.jpg)
 
+## Baixar no celular
+
+1. Abra https://luizarturmorgan-oss.github.io/rpg-do-9-reinos/?baixar no Chrome (no iPhone, no Safari)
+2. Toque em **Instalar agora**
+3. O ícone do jogo aparece junto dos seus aplicativos, em tela cheia e funcionando até sem internet
+
 ## O que tem no jogo
 
 - Modo História com 9 capítulos, da queda até o trono
