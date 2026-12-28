@@ -36,3 +36,6 @@ O progresso fica salvo no próprio aparelho. Para levar para outro, use **Progre
 ## Feito com
 
 [Three.js](https://threejs.org) r128 (licença MIT), incluído no arquivo `three.min.js`.
+
+
+Corpos humanos feitos a partir da malha base do [MakeHuman](http://www.makehumancommunity.org) (CC0). Movimentos feitos a partir das gravações da [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu).
