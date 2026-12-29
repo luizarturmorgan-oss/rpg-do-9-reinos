@@ -3551,16 +3551,29 @@ const ICB={atq:icS('<path d="M20 4l-1 4-8.6 8.6-3-3L16 5z"/><path d="M5.5 11.5l7
  const a=B_('bAtq',ICB.atq,86,92,58,'Atacar');B_('bPular',ICB.pulo,64,16,18,'Pular');B_('bDef',ICB.def,56,104,152,'Defender');const c=B_('bCorrer',ICB.cor,58,18,92,'Correr');B_('bMira',ICB.mira,48,38,160,'Travar a mira');B_('bFalar',ICB.fala,60,172,152,'Falar');
  c.addEventListener('pointerdown',e=>{e.preventDefault();correrOn=!correrOn;c.classList.toggle('on',correrOn);});a.addEventListener('pointerdown',e=>{try{a.setPointerCapture(e.pointerId);}catch(_){}atqSeg=true;atqEsp=0.3;});['pointerup','pointercancel','lostpointercapture'].forEach(t=>a.addEventListener(t,()=>{atqSeg=false;}));
  // direcional: aparece onde o dedo encosta
- let id=null,cx=0,cy=0;const R_=52,
- // o meio é sempre onde o dedo encostou. Perto da borda o curso encolhe, para dar para puxar para todo lado
- mv=e=>{let x=e.clientX-cx,y=e.clientY-cy;x/=x<0?Math.max(20,Math.min(R_,cx-6)):R_;y/=y>0?Math.max(20,Math.min(R_,innerHeight-cy-6)):R_;if(!isFinite(x)||!isFinite(y))return;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}jx=l<0.14?0:x;jy=l<0.14?0:y;kn.style.transform='translate('+x*R_*0.72+'px,'+y*R_*0.72+'px)';},
- zera=()=>{if(id===null)return;id=null;jx=jy=0;kn.style.transform='';joy.classList.remove('on');joy.style.left=joy.style.top=joy.style.bottom='';},
- fim_=e=>{if(e.pointerId===id)zera();},
- some=()=>document.hidden||menuOpen||morto||cutscene.on||!z.isConnected||!z.offsetWidth||getComputedStyle(z).visibility==='hidden';
- // um toque novo sempre assume o analógico: um dedo "esquecido" nunca mais trava o controle
- z.addEventListener('pointerdown',e=>{e.preventDefault();zera();id=e.pointerId;try{z.setPointerCapture(id);}catch(_){}const q=z.getBoundingClientRect();cx=e.clientX;cy=e.clientY;jx=jy=0;const vx_=Math.max(62,cx),vy_=Math.max(q.top+62,Math.min(q.bottom-62,cy));joy.style.left=vx_-q.left-62+'px';joy.style.top=vy_-q.top-62+'px';joy.style.bottom='auto';joy.classList.add('on');});
- addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e);},true);addEventListener('pointerup',fim_,true);addEventListener('pointercancel',fim_,true);
- ['touchend','touchcancel'].forEach(t=>addEventListener(t,e=>{if(!e.touches.length)zera();},{capture:true,passive:true}));
+ let id=null,cx=0,cy=0;const R_=52,dd={},
+ // o analógico fica no lugar dele e a bolinha vai até o dedo: encostou, já anda. Dedo longe puxa a base junto
+ dir_=(X,Y)=>{let x=(X-cx)/R_,y=(Y-cy)/R_;if(!isFinite(x)||!isFinite(y))return;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}jx=l<0.16?0:x;jy=l<0.16?0:y;kn.style.transform='translate('+x*R_*0.72+'px,'+y*R_*0.72+'px)';},
+ zera=()=>{for(const k in dd)delete dd[k];if(id===null)return;solta_();},
+ solta_=()=>{id=null;jx=jy=0;kn.style.transform='';joy.classList.remove('on');joy.style.left=joy.style.top=joy.style.bottom='';},
+ some=()=>document.hidden||menuOpen||morto||cutscene.on||!z.isConnected||!z.offsetWidth||getComputedStyle(z).visibility==='hidden',
+ pega=k=>{const d=dd[k];solta_();id=k;const q=z.getBoundingClientRect(),j=joy.getBoundingClientRect();cx=j.left+j.width/2;cy=j.top+j.height/2;const x=d.x-cx,y=d.y-cy,l=Math.hypot(x,y);if(l>78){cx=Math.max(62,d.x-x/l*R_);cy=Math.max(q.top+40,Math.min(innerHeight-56,d.y-y/l*R_));joy.style.left=cx-q.left-62+'px';joy.style.top=cy-q.top-62+'px';joy.style.bottom='auto';}joy.classList.add('on');dir_(d.x,d.y);},
+ // alguns celulares mandam a posição errada (0,0): aí vale a posição na tela
+ lugar=e=>{const q=z.getBoundingClientRect(),v=(x,y)=>isFinite(x)&&isFinite(y)&&x>=q.left-3&&x<=q.right+3&&y>=q.top-3&&y<=q.bottom+3;if(v(e.clientX,e.clientY))return 0;return v(e.screenX,e.screenY)?1:0;},
+ desce=(k,e)=>{const s=lugar(e),x=s?e.screenX:e.clientX,y=s?e.screenY:e.clientY;dd[k]={x,y,x0:x,y0:y,s,parado:x<13};if(!dd[k].parado&&(id===null||!dd[id]||!dd[id].m))pega(k);},
+ anda=(k,e)=>{const d=dd[k];if(!d)return;d.x=d.s?e.screenX:e.clientX;d.y=d.s?e.screenY:e.clientY;if(Math.hypot(d.x-d.x0,d.y-d.y0)>9){d.m=1;d.parado=false;}
+  // dedo que se mexe manda no controle; palma ou dedo parado não rouba nem trava
+  if(id!==k){if(!d.m||id!==null&&dd[id]&&dd[id].m)return;pega(k);}dir_(d.x,d.y);},
+ sobe=k=>{delete dd[k];if(id!==k)return;const o=Object.keys(dd).find(q=>!dd[q].parado);if(o===undefined)solta_();else pega(o);},
+ // a lista de dedos do próprio navegador é quem diz quem ainda está na tela
+ confere=e=>{const v={};for(const t of e.touches)v['t'+t.identifier]=1;for(const k in dd)if(k[0]==='t'&&!v[k])sobe(k);if(id!==null&&!dd[id])solta_();},
+ TQ_='ontouchstart'in window;
+ z.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();confere(e);for(const t of e.changedTouches)desce('t'+t.identifier,t);},{passive:false});
+ addEventListener('touchmove',e=>{let m=0;for(const t of e.changedTouches)if(dd['t'+t.identifier]){anda('t'+t.identifier,t);m=1;}if(m&&e.cancelable)e.preventDefault();},{capture:true,passive:false});
+ ['touchend','touchcancel','touchstart'].forEach(t=>addEventListener(t,confere,{capture:true,passive:true}));
+ // caneta, mouse e navegadores sem toque
+ z.addEventListener('pointerdown',e=>{if(TQ_&&e.pointerType==='touch')return;e.preventDefault();desce('p'+e.pointerId,e);});
+ addEventListener('pointermove',e=>anda('p'+e.pointerId,e),true);['pointerup','pointercancel'].forEach(t=>addEventListener(t,e=>sobe('p'+e.pointerId),true));
  ['blur','orientationchange','pagehide'].forEach(t=>addEventListener(t,zera));['visibilitychange','fullscreenchange'].forEach(t=>document.addEventListener(t,zera));{let l=innerWidth;addEventListener('resize',()=>{if(innerWidth!==l){l=innerWidth;zera();}});}
  setInterval(()=>{if(id!==null&&some())zera();},120);
 }
@@ -8620,7 +8633,7 @@ document.getElementById('mClasse').onclick=()=>abrirClasses();
 document.getElementById('bMenu').onclick=()=>{menuOpen?fecharMenu():abrirMenu();};
 if(!classe){classe='guerreiro';aplicaClasse(true);}abrirTitulo();iniciaRaca();iniciaVila();trocaReino(true);
 // ================= PROGRESSO NA NUVEM, VERSÃO E DONO DO JOGO =================
-const VERSAO=97,CHAVES=['kasi_save','kasi_raca','kasi_honra','kasi_reinos','kasi_vila','kasi_apar','kasi_roupas','kasi_forja','kasi_guilda','kasi_portal','kasi_teclas','kasi_gfx','kasi_hora','kasi_quest','kasi_nov'],NUV={doc:null,pronto:false,bloq:false,sub:false,ult:'',t:0,dono:false,novo:0};
+const VERSAO=98,CHAVES=['kasi_save','kasi_raca','kasi_honra','kasi_reinos','kasi_vila','kasi_apar','kasi_roupas','kasi_forja','kasi_guilda','kasi_portal','kasi_teclas','kasi_gfx','kasi_hora','kasi_quest','kasi_nov'],NUV={doc:null,pronto:false,bloq:false,sub:false,ult:'',t:0,dono:false,novo:0};
 const lsG=k=>{try{return localStorage.getItem(k);}catch(_){return null;}},lsS=(k,v)=>{try{localStorage.setItem(k,v);return true;}catch(_){return false;}};
 const semHora=o=>{const c=Object.assign({},o);delete c.kasi_hora;return JSON.stringify(c);};
 function pacote(){const o={};CHAVES.forEach(k=>{const v=lsG(k);if(v!==null)o[k]=v;});return o;}
