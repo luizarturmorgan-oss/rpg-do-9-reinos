@@ -1,7 +1,11 @@
 {
   // Publica o jogo na Cloudflare. O nome precisa ser igual ao do projeto lá.
   "name": "mute-brook-e4a1",
+  "main": "servidor/avisos.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "assets": { "directory": "./" }
+  // O jogo são os arquivos daqui; só /api/ passa pelo servidorzinho de avisos.
+  "assets": { "directory": "./", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "AVISOS", "class_name": "Avisos" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Avisos"] }]
 }
