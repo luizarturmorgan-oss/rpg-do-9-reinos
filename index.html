@@ -5105,7 +5105,7 @@ function vooPose(dt){const sk=kasi.userData.sks&&kasi.userData.sks[0],n=VOA.ab;i
   // o vulcão do dragão é maciço para quem vem voando
   if(rAt.k===5&&CASTI[5]){const V=CASTI[5],dx=px-V.X,dz=pz-V.Z,d=Math.hypot(dx,dz),h=py-V.y;if(d<17.5&&d>0.01&&h>1&&h<27){const m=Math.max(6,17-11.6*Math.pow(Math.min(1,h/25),0.69))+0.8;if(d<m){px=V.X+dx/d*m;pz=V.Z+dz/d*m;}}}};}
 // ================= MENU INICIAL ENXUTO: nome, Jogar, Personagem e Opções, com o seu personagem na tela =================
-const NOVID=[['🐉','Chefões mais difíceis','Mais vida, golpes novos e uma fase final'],['⚔️','Arena','Crie uma sala e lute contra seus amigos'],['🧍','Personagens refeitos','Rostos com mais vida, cabelos novos e corpo mais equilibrado'],['🏃','Movimentos reais','Correr, pular, agachar e lutar'],['👥','Jogar com amigos','Sala particular para até 6 jogadores']],MN={ok:false,pos:null,a:0,D:6};
+const NOVID=[['🧛','Conde Valdrek de visual novo','Capa de tecido, cabelo branco e uma taça na mão'],['🐉','Chefões mais difíceis','Mais vida, golpes novos e uma fase final'],['⚔️','Arena','Crie uma sala e lute contra seus amigos'],['🧍','Personagens refeitos','Rostos com mais vida, cabelos novos e corpo mais equilibrado'],['🏃','Movimentos reais','Correr, pular, agachar e lutar'],['👥','Jogar com amigos','Sala particular para até 6 jogadores']],MN={ok:false,pos:null,a:0,D:6};
 function abaMenu(q){['mnPrin','mnOpc'].forEach(i=>{document.getElementById(i).hidden=i!==q;});}
 function montaMenu(){if(MN.ok)return;const T_=document.getElementById('titulo'),g=i=>document.getElementById(i);if(!T_||!g('tProg')||!g('tAviso'))return;MN.ok=true;T_.classList.add('mn');
  const h=T_.querySelector('h1');h.textContent='';h.setAttribute('aria-label','Legends of Eternia');h.append(elx('small','','Legends of'),elx('span','','Eternia'));
@@ -7444,6 +7444,67 @@ Object.assign(POD,{
 ADM.chefao=['1 a 5','vai direto para um chefão do portal: 1 aranha, 2 ogro, 3 golem, 4 lich, 5 dragão',a=>{if(dg.on)return'Saia da masmorra primeiro';const n=Math.max(1,Math.min(5,parseInt(a)||1)),L=[];FASES.slice(0,10).forEach((f,i)=>{if(f.b)L.push(i+1);});const f=L[Math.min(n,L.length)-1];fechaAdm();entraFase(f);setTimeout(()=>{if(dg.on&&dg.f===f&&dg.est==='espera')dg.onda=FASES[f-1].o.length-1;},900);}];
 {const a=chefeUpd;chefeUpd=(e,dt)=>{const h=!!e.ac;a(e,dt);if(!e.D)return;const f=e.hp/(e.hpM||1);if(f>0.5)e.f3=0;else if(!e.f3&&e.f2&&f<0.25&&f>0){e.f3=1;aviso('☠️ '+e.D.n.split(',')[0]+' vai dar tudo de si!',2);}if(e.f3&&h&&!e.ac)e.cd*=0.45;};}
 })();
+// ================= CONDE VALDREK: cabelo branco cacheado, capa de tecido, casaca e taça =================
+(()=>{
+const PRE=0x17100f,VRM=0x9c1220,OURO=0xc8963a,BRA=0xefece8,CAB=0xe9e6e2,CAB2=0xc9c4c2,ss=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k);};
+// pano: superfície f(u,v) com uma cor de cada lado
+const pano=(p,nu,nv,f,fora,den,mov)=>{const n=(nu+1)*(nv+1),pos=new Float32Array(n*3),ix=[],ge=new THREE.BufferGeometry();for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;ix.push(a,c,b,b,c,d);}
+ const poe=t=>{let o=0;for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const q=f(i/nu*2-1,j/nv,t);pos[o++]=q[0];pos[o++]=q[1];pos[o++]=q[2];}ge.attributes.position.needsUpdate=true;ge.computeVertexNormals();};
+ ge.setAttribute('position',new THREE.BufferAttribute(pos,3));ge.setIndex(ix);const uv=new Float32Array(n*2);for(let j=0,o=0;j<=nv;j++)for(let i=0;i<=nu;i++){uv[o++]=i/nu;uv[o++]=j/nv;}ge.setAttribute('uv',new THREE.BufferAttribute(uv,2));poe(0);
+ const L=[[fora,THREE.FrontSide]];if(den!==undefined)L.push([den,THREE.BackSide]);L.forEach(q=>{const m=new THREE.Mesh(ge,new THREE.MeshLambertMaterial({color:q[0],side:den===undefined?THREE.DoubleSide:q[1]}));m.castShadow=q[1]===THREE.FrontSide;if(mov)m.frustumCulled=false;p.add(m);});return poe;};
+VEST[7]={A:{pele:0xffece4,cabelo:CAB,tunica:PRE,calca:0x120d0e,olho:0xff2030,cab:1},f(q){const{h,raiz,m,P,T,e}=q,R=m.bracoA.parent;R.scale.x*=0.9;h.scale.x=1.09;R.updateMatrixWorld(true);
+ // o peito dele, para os tecidos assentarem por cima
+ const corpo=raiz.children.filter(o=>o.isMesh),inv=new THREE.Matrix4().copy(raiz.matrixWorld).invert(),rc=new THREE.Raycaster(),O=new THREE.Vector3(),D_=new THREE.Vector3(),zf=(x,y)=>{O.set(x,y,2).applyMatrix4(raiz.matrixWorld);D_.set(0,0,-1).transformDirection(raiz.matrixWorld);rc.set(O,D_);const l=rc.intersectObjects(corpo,false);return l.length?Math.max(0.1,l[0].point.applyMatrix4(inv).z):0.12;};
+ const liso=(x,y)=>Math.max(zf(x,y),(zf(x-0.02,y+0.03)+zf(x+0.02,y-0.03))/2);
+ // colete dourado, lapelas vermelhas e botões
+ pano(raiz,8,12,(u,v)=>{const y=1.6-v*0.5,x=u*(0.13+0.035*Math.sin(v*2.6));return[x,y,liso(x,y)+0.022];},0xa87a30);
+ for(let i=0;i<4;i++){const y=1.4-i*0.07;P(raiz,GB.e,0xf0cc70,0.02,y,liso(0.02,y)+0.035,0.017,0.017,0.012);}
+ [-1,1].forEach(s=>{pano(raiz,4,12,(u,v)=>{const w=0.075*Math.sin(Math.min(1,v*1.5+0.35)*2.2),c=s*(0.115+0.045*Math.sin(v*2.6)+0.05*(1-v)),x=c+u*w*0.9;const y=1.66-v*0.54-Math.abs(u)*0.01;return[x,y,liso(x,y)+0.036+0.012*(1-u*u)];},VRM);
+  T(raiz,OURO,Array.from({length:7},(_,i)=>{const v=i/6,x=s*(0.115+0.045*Math.sin(v*2.6)+0.05*(1-v)-0.066*Math.sin(Math.min(1,v*1.5+0.35)*2.2)),y=1.66-v*0.54;return[x,y,liso(x,y)+0.045];}),0.009,0.009);});
+ // casaca comprida, aberta na frente
+ pano(raiz,30,9,(u,v)=>{const a=u*2.62,k=0.03*Math.sin(a*6)*v,rx=0.33+0.2*v+k,rz=0.245+0.2*v+k;return[Math.sin(a)*rx,1.16-v*0.86+0.02*Math.sin(a*5)*v,-Math.cos(a)*rz];},0x7a1420,PRE);
+ [-1,1].forEach(s=>T(raiz,OURO,[0.1,0.3,0.55,0.8,1].map(v=>{const a=s*2.62,k=0.03*Math.sin(a*6)*v;return[Math.sin(a)*(0.335+0.2*v+k),1.16-v*0.86+0.02*Math.sin(a*5)*v,-Math.cos(a)*(0.25+0.2*v+k)];}),0.012,0.012));
+ pano(raiz,30,2,(u,v)=>{const a=u*Math.PI;return[Math.sin(a)*0.345,1.17-v*0.085,-Math.cos(a)*0.262];},0x7a1420,0x7a1420);P(raiz,GB.o,OURO,0,1.128,0.272,0.055,0.055,0.02);P(raiz,GB.o,0xff2040,0,1.128,0.285,0.028,0.03,0.014,0,0,0,1);
+ // babado branco no pescoço, com broche
+ [[1.5,0.085],[1.545,0.1],[1.59,0.105],[1.635,0.1]].forEach(([y,w],j)=>pano(raiz,16,3,(u,v)=>[u*w*(0.75+0.35*v),y-v*0.085-0.012*Math.abs(Math.sin(u*9+j))*v,liso(u*w*0.8,y-v*0.05)+0.045+0.022*v+0.014*Math.sin(u*13+j*2)*v+j*0.004],j%2?BRA:0xdedad6));
+ P(raiz,GB.e,OURO,0,1.655,0.235,0.038,0.046,0.02);P(raiz,GB.e,0xe01030,0,1.655,0.25,0.026,0.033,0.014);
+ // gola alta: preta por fora, vermelha por dentro
+ pano(raiz,28,7,(u,v)=>{const a=u*2.25,c=Math.abs(u),al=(0.34+0.2*ss(0.1,0.62,c))*(1-ss(0.72,1,c)*0.82),ab=0.2+0.16*v+0.09*v*v+0.05*ss(0,0.3,v)*(1-ss(0.5,0.8,c));return[Math.sin(a)*ab*1.12,1.6+al*v+0.02,-Math.cos(a)*ab*(0.92)-0.02-0.05*v];},PRE,VRM);
+ // capa de tecido, solta, que balança
+ const C_={v:0,ab:0,t:0};const capa=pano(raiz,30,14,(u,v,t)=>{const a=u*(1.5+0.12*v+0.3*C_.ab*v),w=v*v,f=0.05*v*Math.sin(a*8+1.2*v)+0.022*v*Math.sin(a*13-t*2+v*4),ab=C_.ab,rx=0.47+(0.3+0.75*ab)*v+f,rz=0.25+(0.3+0.2*ab)*v+f;
+  return[Math.sin(a)*rx+w*(0.13*Math.sin(t*0.9+v*1.6)+0.05*Math.sin(t*2.3+u*3)),1.7-0.07*Math.cos(a*1.1)*(1-v)*0.3-v*(1.6-0.55*ab*Math.abs(u))+0.045*w*Math.sin(u*17+2)+w*C_.v*0.35,-Math.cos(a)*rz-0.05-w*(0.12+0.06*Math.sin(t*1.3+u*2.5)+C_.v*0.65)];},0xa01020,0x1a1112,1);
+ T(raiz,OURO,[[-0.4,1.7,0.1],[-0.2,1.6,0.27],[0,1.565,0.3],[0.2,1.6,0.27],[0.4,1.7,0.1]],0.011,0.011);[-1,1].forEach(s=>{P(raiz,GB.e,OURO,s*0.4,1.7,0.09,0.05,0.05,0.035);P(raiz,GB.e,0xe01030,s*0.4,1.7,0.12,0.028,0.028,0.018);});
+ // cabelo cacheado, partido ao meio, até os ombros
+ {const l=[[],[]],r=nz(717),bar=x=>0.43-0.13*ss(0.75,1.5,x),mecha=(a,v)=>0.015*Math.sin(a*23+Math.sin(v*11+a*2)*1.5)+0.011*Math.sin(v*21+a*5)*ss(0.2,0.5,v)+0.007*Math.sin(a*47+Math.sin(v*17)*1.7);
+  // a massa do cabelo: ondas fundas, mais curta atrás para caber na gola
+  const vol=(p,a0,a1,g0,s0)=>pano(h,64,30,(u,v)=>{const a=a0+(a1-a0)*(u+1)/2,ab=Math.abs(a),s=Math.sin(Math.min(1,v*2.5)*1.571),c=bar(Math.PI-ab<0?0:ab-0.9+0.55),R0=(0.218+g0)*s+0.03*ss(0.35,1,v)*(1-ss(1.2,2,ab))-0.03*ss(0.86,1,v)+mecha(a,v)*ss(0.03,0.3,v),y=0.312+g0*0.6-v*c*0.72-v*v*c*0.42+0.028*Math.sin(a*19)*ss(0.7,1,v);return[Math.sin(a)*R0+s0*0.012*(1-s),y+0.05*Math.cos(a)*(1-s),Math.cos(a)*R0*0.97-0.012+0.055*(1-s)];},0xffffff,0xffffff);
+  const L0=h.children.length;vol(h,0.8,3.2,0.008,1);vol(h,-3.2,-0.8,0.008,-1);h.children.slice(L0).forEach(o=>{o.material.color.setHex(o.material.side===THREE.BackSide?0xa8a3a0:0xcac5c2);o.material.emissive.setHex(0x161413);o.material.side=o.material.side===THREE.BackSide?THREE.BackSide:THREE.FrontSide;});
+  // cachos soltos por cima e nas pontas
+  for(let i=0;i<54;i++){const lado=i%2?1:-1,k=(i>>1)/27,a=0.8+k*2.3+r()*0.05,c=bar(a-0.35),v0=i%3?0.42+r()*0.2:0.02,fa=r()*6,fr=20+r()*8,Q=[];for(let j=0;j<=12;j++){const v=v0+(1.06-v0)*j/12,s=Math.sin(Math.min(1,v*2.5)*1.571),R0=0.236*s+0.03*ss(0.35,1,v)*(1-ss(1.2,2,a))+0.004,am=0.02*ss(0.1,0.5,v);Q.push([lado*(Math.sin(a+Math.sin(fa+v*fr)*am*4)*R0),0.322-v*c*0.72-v*v*c*0.42+0.05*Math.cos(a)*(1-s),Math.cos(a+Math.sin(fa+v*fr)*am*4)*R0*0.97-0.012+0.055*(1-s)+Math.cos(fa+v*fr)*am*0.5]);}l[i%2^(i>>2&1)].push([tubB(Q,0.013+0.006*r(),0.005,26,5),0,0,0]);}
+  // mechas da frente: saem do meio, passam pela testa e caem em ondas ao lado do rosto
+  for(let i=0;i<26;i++){const s=i%2?1:-1,w=(i>>1)/12,f=r()*6,q=r()*0.02,on=(k,a)=>Math.sin(f+k*2.1)*a,B_=-0.2-r()*0.1;l[(i>>1)%3===1?1:0].push([tubB([[s*0.004,0.262+0.06*w,0.19-0.19*w],[s*0.06,0.262+0.06*w,0.212-0.2*w],[s*0.115,0.205+0.06*w,0.216-0.19*w],[s*(0.158+q),0.125+0.04*w,0.19-0.16*w],[s*(0.178+q+on(1,0.012)),0.03,0.165-0.13*w],[s*(0.19+q+on(2,0.026)),-0.055,0.14-0.1*w+on(3,0.016)],[s*(0.2+q+on(3,0.032)),B_*0.7,0.125-0.08*w+on(4,0.022)],[s*(0.205+q+on(4,0.034)),B_-0.04,0.125-0.08*w+on(5,0.022)],[s*(0.19+q),B_-0.08,0.14-0.08*w]],0.024,0.007,30,6),0,0,0]);}
+  [0xe2deda,0xc2bdba].forEach((c,i)=>{const o=P(h,juntaL(l[i]),c);o.material.emissive.setHex(i?0x141211:0x1e1b1a);});}
+ // bigode e cavanhaque curtos, sobrancelhas e presas
+ [-1,1].forEach(s=>{T(h,CAB2,[[s*0.004,-0.066,0.262],[s*0.032,-0.07,0.259],[s*0.058,-0.092,0.243]],0.009,0.004);P(h,GB.c5,0xffffff,s*0.02,-0.099,0.247,0.005,0.02,0.005,Math.PI);});[-1,0,1].forEach(s=>T(h,CAB2,[[s*0.012,-0.142,0.24],[s*0.014,-0.166,0.243],[s*0.006,-0.186+Math.abs(s)*0.008,0.236]],0.013,0.006));
+ // mangas com punho vermelho e renda; o antebraço dobra
+ const br=[m.bracoA,m.bracoB].map((b,j)=>{const M=[];b.traverse(o=>{if(o.isMesh)M.push(o);});const G=M.map(o=>{o.geometry=o.geometry.clone();const g=o.geometry;return{g,p:g.attributes.position.array.slice(),n:g.attributes.normal.array.slice()};}),fa=new THREE.Group();fa.position.y=-0.38;b.add(fa);
+  const an=(p,r0,r1,y0,y1,c,on)=>pano(p,on?28:20,2,(u,v)=>{const a=u*Math.PI,r=r0+(r1-r0)*v+(on||0)*Math.sin(a*8)*v;return[Math.sin(a)*r-0.0*(j?1:-1),y0+(y1-y0)*v,Math.cos(a)*r];},c,c);
+  an(fa,0.15,0.168,0.03,-0.2,PRE);an(fa,0.172,0.18,-0.1,-0.225,VRM);an(fa,0.174,0.183,-0.09,-0.104,OURO);an(fa,0.18,0.183,-0.215,-0.23,OURO);an(fa,0.12,0.15,-0.21,-0.275,0xffffff,0.012);P(b,GB.e,PRE,0,-0.03,0,0.19,0.13,0.17);
+  let ul=-9;const V=new THREE.Vector3(),eixo=j?new THREE.Vector3(-0.35,0,1).normalize():new THREE.Vector3(1,0,0);return{b,fa,dobra(an_){if(Math.abs(an_-ul)<0.012)return;ul=an_;fa.setRotationFromAxisAngle(eixo,an_);G.forEach(o=>{const P_=o.g.attributes.position,N_=o.g.attributes.normal;for(let i=0;i<P_.count;i++){const y=o.p[i*3+1],w=ss(-0.27,-0.47,y);if(w<=0){P_.setXYZ(i,o.p[i*3],y,o.p[i*3+2]);N_.setXYZ(i,o.n[i*3],o.n[i*3+1],o.n[i*3+2]);continue;}V.set(o.p[i*3],y+0.38,o.p[i*3+2]).applyAxisAngle(eixo,an_*w);P_.setXYZ(i,V.x,V.y-0.38,V.z);V.set(o.n[i*3],o.n[i*3+1],o.n[i*3+2]).applyAxisAngle(eixo,an_*w);N_.setXYZ(i,V.x,V.y,V.z);}P_.needsUpdate=N_.needsUpdate=true;o.g.computeBoundingSphere();});}};});
+ // a taça e a espada (uma de cada vez)
+ const ta=new THREE.Group();ta.position.set(0,-0.42,0.03);br[0].fa.add(ta);const cy=(a,b,c,y,co,op)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(a,b,c,16),new THREE.MeshLambertMaterial({color:co,transparent:!!op,opacity:op||1,emissive:op?0:0x3a0008}));o.position.y=y;ta.add(o);};cy(0.074,0.062,0.1,0.06,0xc00818);cy(0.094,0.074,0.2,0.09,0xe8f4ff,0.3);cy(0.074,0.074,0.02,-0.012,0xe8f4ff,0.7);
+ const es=new THREE.Group();P(es,GB.b,0xff4058,0,0.8,0,0.05,1.35,0.02,0,0,0,1);P(es,GB.b,0xffc0c8,0,0.8,0,0.016,1.3,0.026,0,0,0,1);P(es,new THREE.TorusGeometry(0.09,0.016,6,16),OURO,0,0.08,0,1,1,1,1.571);P(es,GB.b,OURO,0,0.1,0,0.3,0.03,0.04);P(es,GB.o,0xff2040,0,-0.18,0,0.04,0.05,0.04,0,0,0,1);P(es,new THREE.CylinderGeometry(0.026,0.026,0.26,8),0x1a1016,0,-0.04,0,1);es.position.set(0,-0.72,0.06);es.rotation.x=1.3;m.bracoA.add(es);
+ const ba=new THREE.Group();P(ba,GB.b,0x120c0e,0,-0.42,0,0.05,0.86,0.03);P(ba,GB.b,OURO,0,-0.84,0,0.055,0.06,0.036);P(ba,GB.b,OURO,0,0.02,0,0.06,0.05,0.04);const ca=new THREE.Group();P(ca,GB.b,OURO,0,0.07,0,0.22,0.026,0.035);P(ca,GB.b,0x1a1016,0,0.16,0,0.04,0.17,0.04);P(ca,GB.o,0xff2040,0,0.27,0,0.035,0.045,0.035,0,0,0,1);ba.add(ca);ba.position.set(0.4,1.1,0.02);ba.rotation.set(0.2,0,0.1);ba.scale.y=0.86;ba.position.z=0.1;raiz.add(ba);
+ ta.visible=es.visible=false;br.forEach(b=>b.dobra(0));let c=0,ca_=9,ol=0;const Q=new THREE.Quaternion(),Q2=new THREE.Quaternion(),pA=[-0.62,-0.45,0.34],pB=[0.42,0,-0.62];
+ e.vald={upd(e,dt,t){if(!ol){ol=1;h.children.forEach(o=>{if(o.isMesh&&o.geometry===GB.b&&o.material.isMeshBasicMaterial)o.visible=false;});}
+  const p=e.pose||'calma',cal=!e.ac&&p==='calma';ca_=cal?ca_+dt:0;const al=cal&&ca_>0.45?1:0;c+=(al-c)*Math.min(1,dt*(al?4:14));if(c>0.999)c=1;if(c<0.001)c=0;
+  const gl=c>0.5;ta.visible=gl;es.visible=!gl;ca.visible=gl;const gole=Math.max(0,Math.sin(t*0.45)-0.75)*4*c;
+  br[0].dobra(-(1.72+gole*0.32)*c-0.22*(1-c));br[1].dobra(1.75*c+0.12*(1-c));if(c>0){const mx=(o,A,B)=>o.rotation.set(A[0]+(B[0]-A[0])*c,A[1]+(B[1]-A[1])*c,A[2]+(B[2]-A[2])*c);mx(m.bracoA,e.pA,[pA[0]-gole*0.12+Math.sin(t*1.1)*0.03,pA[1],pA[2]]);mx(m.bracoB,e.pB,pB);}
+  if(gl){br[0].fa.updateWorldMatrix(true,false);br[0].fa.getWorldQuaternion(Q).invert();raiz.getWorldQuaternion(Q2);ta.quaternion.copy(Q).multiply(Q2);ta.rotateX(-gole*0.35);}
+  const vo=e.alto>0.6,ab=vo||p==='conjura'||p==='voa'?1:p==='gira'?0.8:p==='rugi'?0.7:0.12,ve=p==='corre'?1:Math.min(1,(e.mv||0)*0.45)+(p==='gira'?0.4:0);C_.ab+=(ab-C_.ab)*Math.min(1,dt*6);C_.v+=(ve-C_.v)*Math.min(1,dt*4);if(e.g.visible)capa(t);}};
+}};
+{const a=poseCh;poseCh=(e,dt,t)=>{a(e,dt,t);if(e.vald)e.vald.upd(e,dt,t);};}
+})();
 // ================= JOGAR COM OS AMIGOS: sala particular, sem conta e sem servidor pago =================
 // Quem cria a sala é o "dono": os aparelhos dos amigos falam com o dele. Cada monstro é controlado pelo jogador mais perto dele.
 const COP={on:false,dono:false,id:0,cod:'',n:'',J:new Map(),l:'',ent:0,seq:0,fila:[],sp:false,rec:false,est:'',b0:null,conv:null,msgs:[],nid:0};
@@ -8092,7 +8153,7 @@ document.getElementById('mClasse').onclick=()=>abrirClasses();
 document.getElementById('bMenu').onclick=()=>{menuOpen?fecharMenu():abrirMenu();};
 if(!classe){classe='guerreiro';aplicaClasse(true);}abrirTitulo();iniciaRaca();iniciaVila();trocaReino(true);
 // ================= PROGRESSO NA NUVEM, VERSÃO E DONO DO JOGO =================
-const VERSAO=90,CHAVES=['kasi_save','kasi_raca','kasi_honra','kasi_vila','kasi_apar','kasi_roupas','kasi_guilda','kasi_portal','kasi_teclas','kasi_gfx','kasi_hora','kasi_quest','kasi_nov'],NUV={doc:null,pronto:false,bloq:false,sub:false,ult:'',t:0,dono:false,novo:0};
+const VERSAO=91,CHAVES=['kasi_save','kasi_raca','kasi_honra','kasi_vila','kasi_apar','kasi_roupas','kasi_guilda','kasi_portal','kasi_teclas','kasi_gfx','kasi_hora','kasi_quest','kasi_nov'],NUV={doc:null,pronto:false,bloq:false,sub:false,ult:'',t:0,dono:false,novo:0};
 const lsG=k=>{try{return localStorage.getItem(k);}catch(_){return null;}},lsS=(k,v)=>{try{localStorage.setItem(k,v);return true;}catch(_){return false;}};
 const semHora=o=>{const c=Object.assign({},o);delete c.kasi_hora;return JSON.stringify(c);};
 function pacote(){const o={};CHAVES.forEach(k=>{const v=lsG(k);if(v!==null)o[k]=v;});return o;}
