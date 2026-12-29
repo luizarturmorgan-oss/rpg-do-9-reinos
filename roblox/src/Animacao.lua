@@ -10,6 +10,9 @@ local function liga(m: Model)
 	end
 	local e = { j = {}, asa = {}, capa = {}, t = math.random() * 6, passo = 0, golpe = m:GetAttribute("Golpe") or 0, ini = -9, dur = 0.5, mov = "dir", pose = {}, fer = m:GetAttribute("Ferido") or 0, ferT = -9, morto = nil }
 	local function ve(x)
+		if x:IsA("Trail") and x.Name == "Rastro" then
+			e.rastro = x
+		end
 		if x:IsA("Motor6D") then
 			e.j[x.Name == "Punho" and (x.Parent and x.Parent.Name or "Cabo") or x.Name] = x
 		elseif x:IsA("Weld") and x.Parent then
@@ -28,6 +31,9 @@ local function liga(m: Model)
 		task.defer(ve, x)
 	end)
 	e.c2 = m.DescendantRemoving:Connect(function(x)
+		if e.rastro == x then
+			e.rastro = nil
+		end
 		for k, j in e.j do
 			if j == x then
 				e.j[k] = nil
@@ -152,8 +158,58 @@ local function humano(m, e, agora, dt, vel, noAr, nada)
 		R.bd, R.be = A(rad(120 + sin(n) * 60), 0, rad(12)), A(rad(120 - sin(n) * 60), 0, rad(-12))
 		R.pd, R.pe = A(rad(sin(n * 1.6) * 26), 0, 0), A(rad(-sin(n * 1.6) * 26), 0, 0)
 	end
+	-- jeito de correr de cada caminho
+	local esp, cl = m:GetAttribute("Esp"), m:GetAttribute("Classe")
+	if corre > 0.05 and not noAr and not nada then
+		if esp == "ninja" or cl == "assassino" then
+			local k = esp == "ninja" and 1 or 0.6
+			R.corpo = A(rad(-24 * corre * k), rad(p * 3), 0)
+			R.cab = A(rad(20 * corre * k), 0, 0)
+			R.bd = A(rad(-58 * corre * k), 0, rad(14))
+			R.be = A(rad(-58 * corre * k), 0, rad(-14))
+		elseif cl == "mago" then
+			R.bd = A(rad(24 - p * 18), 0, rad(10))
+		elseif cl == "guerreiro" then
+			R.corpo *= A(0, 0, rad(p * 3 * corre))
+		end
+	end
+	if m:GetAttribute("Max") == "fera" then
+		R.corpo *= A(rad(-16), 0, 0)
+		R.bd *= A(rad(22), 0, rad(14))
+		R.be *= A(rad(22), 0, rad(-14))
+	end
+	if m:GetAttribute("Agacha") and not noAr then
+		R.corpo *= A(rad(-26), 0, 0)
+		R.cab *= A(rad(22), 0, 0)
+		R.pd *= A(rad(48), 0, 0)
+		R.pe *= A(rad(-30), 0, 0)
+		R.agacha += 0.8
+	end
+	if m:GetAttribute("Montado") then
+		R.corpo, R.cab = A(rad(-6 - 6 * math.min(anda, 1)), 0, 0), A(rad(4), 0, 0)
+		R.pd, R.pe = A(rad(64), 0, rad(26)), A(rad(64), 0, rad(-26))
+		R.bd, R.be = A(rad(48 + p * 6 * anda), 0, rad(-12)), A(rad(48 - p * 6 * anda), 0, rad(12))
+		R.agacha = -math.abs(sin(e.passo)) * 0.3 * math.min(anda, 1)
+		local gal = math.min(vel / 24, 1.2)
+		local j = e.j
+		local function pata(n, cf)
+			if j[n] then
+				j[n].Transform = cf
+			end
+		end
+		pata("CavCorpo", CF(0, math.abs(sin(e.passo)) * 0.3 * gal, 0) * A(rad(sin(e.passo) * 5 * gal), 0, 0))
+		pata("CavPescoco", A(rad(sin(e.passo + 0.6) * 9 * gal + b * 3), 0, 0))
+		pata("CavRabo", A(rad(14 + 34 * gal), 0, rad(b * 12)))
+		for i = 1, 4 do
+			pata("CavPata" .. i, A(rad(sin(e.passo + ({ 0, 0.7, 3.1, 3.8 })[i]) * 46 * gal), 0, 0))
+		end
+	end
 	local t = (agora - e.ini) / e.dur
 	local mistura = 1
+	local r0 = e.rastro
+	if r0 then
+		r0.Enabled = t > 0.3 and t < 0.75 and e.mov ~= "magia" and e.mov ~= "arco" and e.mov ~= "rola"
+	end
 	if t >= 0 and t < 1 and GOLPE[e.mov] then
 		local g = GOLPE[e.mov](t)
 		mistura = clamp((1 - t) / 0.22, 0, 1)
@@ -171,6 +227,12 @@ local function humano(m, e, agora, dt, vel, noAr, nada)
 			end
 		end
 		-- corpo que gira não leva as pernas junto quando está andando
+	elseif m:GetAttribute("Defende") then
+		R.corpo = A(rad(-8), rad(-28), 0)
+		R.cab = A(0, rad(28), 0)
+		R.be = A(0, rad(42), 0) * A(rad(86), 0, 0)
+		R.bd = A(rad(-18), 0, rad(16))
+		R.agacha += 0.25
 	elseif m:GetAttribute("Segurando") then
 		R.bd, R.punho = A(rad(150), 0, rad(-10)), A(rad(40), 0, 0)
 		R.corpo = A(rad(6), rad(-16), 0)

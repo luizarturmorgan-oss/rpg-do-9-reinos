@@ -16,7 +16,7 @@ local function prop(o,k,v) local t=typeof(v)
  if k=="Source" then w('<ProtectedString name="Source"><![CDATA['..v..']]></ProtectedString>') return end
  if t=="string" then w('<string name="'..nm..'">'..e(v).."</string>")
  elseif t=="boolean" then w('<bool name="'..nm..'">'..tostring(v).."</bool>")
- elseif t=="number" then local pt=({ZIndex="int",Duration="int",StreamingMinRadius="int",StreamingTargetRadius="int"})[k] or "float" w("<"..pt..' name="'..nm..'">'..n(v).."</"..pt..">")
+ elseif t=="number" then local pt=({ZIndex="int",StarCount="int",Duration="int",StreamingMinRadius="int",StreamingTargetRadius="int"})[k] or "float" w("<"..pt..' name="'..nm..'">'..n(v).."</"..pt..">")
  elseif t=="Vector3" then v3("Vector3",nm,v)
  elseif t=="EnumItem" then w('<token name="'..nm..'">'..v.Value.."</token>")
  elseif t=="Color3" then w('<Color3 name="'..nm..'"><R>'..n(v.R).."</R><G>"..n(v.G).."</G><B>"..n(v.B).."</B></Color3>")
@@ -33,17 +33,25 @@ local ini=Mapa.lugar(1)*CFrame.new(Mapa.INICIO)
 local sp=novaI("SpawnLocation") sp.Name="Inicio" sp.Size=V3(12,1,12) sp.CFrame=CFrame.new(ini.X,0.2,ini.Z) sp.Anchored=true sp.Transparency=1 sp.CanCollide=false sp._v.Neutral=true sp._v.Duration=0 sp.Parent=ws
 local rs=no("ReplicatedStorage","ReplicatedStorage") local lg=no("Folder","Legends") poePai(lg,rs)
 local SRC=SRC_
-for _,k in {"Dados","Boneco","Roupas","Armas","Criaturas","Mapa","Animacao","Efeitos"} do poePai(no("ModuleScript",k,{Source=SRC[k]}),lg) end
+for _,k in {"Dados","Boneco","Roupas","Armas","Criaturas","Mapa","Animacao","Efeitos","Luz","Camera","Janelas","Aventura"} do poePai(no("ModuleScript",k,{Source=SRC[k]}),lg) end
 local sss=no("ServerScriptService","ServerScriptService") poePai(no("Script","Servidor",{Source=SRC.Servidor}),sss)
-local spl=no("StarterPlayer","StarterPlayer",{CameraMaxZoomDistance=42,CameraMinZoomDistance=6,LoadCharacterAppearance=false})
+local spl=no("StarterPlayer","StarterPlayer",{CameraMaxZoomDistance=42,CameraMinZoomDistance=6,LoadCharacterAppearance=false,EnableMouseLockOption=false})
 local sps=no("StarterPlayerScripts","StarterPlayerScripts") poePai(sps,spl) poePai(no("LocalScript","Cliente",{Source=SRC.Cliente}),sps)
 local scs=no("StarterCharacterScripts","StarterCharacterScripts") poePai(scs,spl)
 poePai(no("LocalScript","Animate",{Source="-- vazio de propósito: a animação é a do próprio jogo (módulo Animacao)"}),scs)
 poePai(no("Script","Health",{Source="-- vazio de propósito: a vida volta pelas regras de cada raça (script Servidor)"}),scs)
 local c=B.novo({nome="StarterCharacter"}) local h=B.humanoide(c,"",100,16) h._v={Name="Humanoid",RigType=E.HumanoidRigType.R6,MaxHealth=100,Health=100,WalkSpeed=16,HealthDisplayType=E.HumanoidHealthDisplayType.AlwaysOff} poePai(c,spl)
-local li=no("Lighting","Lighting",{Technology=E.Technology.ShadowMap,Brightness=2.4,ClockTime=10,GlobalShadows=true,OutdoorAmbient=C3(.48,.49,.54),EnvironmentDiffuseScale=.6,EnvironmentSpecularScale=.7})
+local li=no("Lighting","Lighting",{Technology=E.Technology.Future,Brightness=2.9,ClockTime=9.5,GeographicLatitude=38,ShadowSoftness=.25,ExposureCompensation=.02,GlobalShadows=true,Ambient=C3(.24,.24,.29),OutdoorAmbient=C3(.53,.54,.59),ColorShift_Top=C3(1,.9,.74),EnvironmentDiffuseScale=1,EnvironmentSpecularScale=1})
+poePai(no("Sky","Ceu",{StarCount=4200,SunAngularSize=13,MoonAngularSize=15,CelestialBodiesShown=true}),li)
+poePai(no("Atmosphere","Atmosphere",{Density=.3,Offset=.15,Haze=1.4,Glare=.3,Color=C3(.82,.88,.95),Decay=C3(.5,.58,.74)}),li)
+poePai(no("BloomEffect","Brilho",{Intensity=.55,Size=28,Threshold=1.4}),li)
+poePai(no("SunRaysEffect","Raios",{Intensity=.09,Spread=.9}),li)
+poePai(no("ColorCorrectionEffect","Cor",{Saturation=.13,Contrast=.1,Brightness=0,TintColor=C3(1,.99,.96)}),li)
+poePai(no("DepthOfFieldEffect","Foco",{FarIntensity=.1,NearIntensity=0,FocusDistance=40,InFocusRadius=170}),li)
+local te=no("Terrain","Terrain",{Decoration=true,GrassLength=.7,WaterColor=C3(.15,.5,.66),WaterTransparency=.62,WaterReflectance=.85,WaterWaveSize=.18,WaterWaveSpeed=12}) poePai(te,ws)
+poePai(no("Clouds","Nuvens",{Cover=.56,Density=.62,Color=C3(1,1,1)}),te)
 local pl=no("Players","Players",{RespawnTime=4})
 w('<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">\\n')
 for _,o in {ws,pl,li,rs,sss,spl} do grava(o) end w("</roblox>\\n")
-return table.concat(X)`.replace('SRC_','{'+['Dados','Boneco','Roupas','Armas','Criaturas','Mapa','Animacao','Efeitos','Servidor','Cliente'].map(k=>k+'='+'[=====['+'\n'+fs.readFileSync(new URL('../src/',import.meta.url).pathname+k+'.lua','utf8')+']=====]').join(',')+'}'));
+return table.concat(X)`.replace('SRC_','{'+['Dados','Boneco','Roupas','Armas','Criaturas','Mapa','Animacao','Efeitos','Luz','Camera','Janelas','Aventura','Servidor','Cliente'].map(k=>k+'='+'[=====['+'\n'+fs.readFileSync('/home/user/rpg-do-9-reinos/roblox/src/'+k+'.lua','utf8')+']=====]').join(',')+'}'));
 if(!r.startsWith('<roblox'))console.log(r.slice(0,900));else{fs.writeFileSync('LegendsOfEternia.rbxlx',r);console.log(r.length)}process.exit(0)

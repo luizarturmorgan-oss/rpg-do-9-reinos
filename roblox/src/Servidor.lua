@@ -42,9 +42,11 @@ pcall(function()
 end)
 type Perfil = { [string]: any }
 local P: { [Player]: Perfil } = {}
-local SALVA = { "raca", "classe", "moedas", "honra", "xp", "maestria", "pontos", "atr", "armas", "arma", "roupas", "roupa", "missao", "conta", "lugares", "kills", "cabelo", "corte", "lembra" }
+-- ferramentas compartilhadas com o módulo Aventura (técnicas, torres, forja, cavalo...)
+local S: any = { P = P }
+local SALVA = { "raca", "classe", "moedas", "honra", "xp", "maestria", "pontos", "atr", "armas", "arma", "roupas", "roupa", "missao", "conta", "lugares", "kills", "cabelo", "corte", "lembra", "esp", "dom", "mats", "pecas", "uso", "gasta", "torres", "fases", "ped" }
 local function novoPerfil(): Perfil
-	return { moedas = 50, honra = 0, xp = 0, maestria = 1, pontos = 0, atr = { forca = 0, vida = 0, mana = 0, poder = 0, vel = 0 }, armas = { espada = true }, arma = "espada", roupas = { comum = true, c_guerreiro = true, c_mago = true, c_arqueiro = true, ninja = true }, roupa = "comum", missao = 1, conta = 0, lugares = {}, kills = 0, cabelo = 1, corte = 1, lembra = {}, cd = {}, carregado = false }
+	return { moedas = 50, honra = 0, xp = 0, maestria = 1, pontos = 0, atr = { forca = 0, vida = 0, mana = 0, poder = 0, vel = 0 }, armas = { espada = true }, arma = "espada", roupas = { comum = true, c_guerreiro = true, c_mago = true, c_arqueiro = true, ninja = true }, roupa = "comum", missao = 1, conta = 0, lugares = {}, kills = 0, cabelo = 1, corte = 1, lembra = {}, dom = {}, mats = {}, pecas = {}, uso = {}, gasta = {}, torres = {}, fases = 0, ped = {}, cd = {}, carregado = false }
 end
 local function carrega(pl: Player): Perfil
 	local p = novoPerfil()
@@ -98,14 +100,14 @@ local function atrRaca(p, i): number
 	return 1 + (r.a[i] - 60) / 100
 end
 local function vidaMax(p): number
-	return math.floor((100 + 10 * p.atr.vida) * atrRaca(p, 1))
+	return math.floor((100 + 10 * p.atr.vida) * atrRaca(p, 1) * S.mulVida(p))
 end
 local function manaMax(p): number
 	return math.floor((Dados.CLASSES[p.classe or "guerreiro"].mana + 10 * p.atr.mana) * atrRaca(p, 5))
 end
 local function velocidade(p): number
 	local c = Dados.CLASSES[p.classe or "guerreiro"]
-	return 16 * c.vel * (1 + (atrRaca(p, 3) - 1) * 0.5) * (1 + 0.01 * p.atr.vel)
+	return 16 * c.vel * (1 + (atrRaca(p, 3) - 1) * 0.5) * (1 + 0.01 * p.atr.vel) * S.mulVel(p)
 end
 local function estado(pl: Player)
 	local p = P[pl]
@@ -116,19 +118,19 @@ local function estado(pl: Player)
 	evEstado:FireClient(pl, {
 		raca = p.raca, classe = p.classe, moedas = p.moedas, honra = p.honra, xp = p.xp, maestria = p.maestria, falta = Dados.treino(p.maestria), pontos = p.pontos, atr = p.atr,
 		armas = p.armas, arma = p.arma, roupas = p.roupas, roupa = p.roupa, missao = p.missao, conta = p.conta, alvo = ms.q, lugares = p.lugares,
-		mana = p.mana, manaMax = manaMax(p), cabelo = p.cabelo, corte = p.corte, lembra = p.lembra, semSave = p.semSave or loja == nil,
+		mana = p.mana, manaMax = manaMax(p), cabelo = p.cabelo, corte = p.corte, lembra = p.lembra, esp = p.esp, dom = p.dom, mats = p.mats, pecas = p.pecas, uso = p.uso, gasta = p.gasta, torres = p.torres, fases = p.fases, ped = p.ped, escudo = p.escudo, dono = S.dono(pl), semSave = p.semSave or loja == nil,
 	})
 end
 local function aviso(pl: Player, t: string, tipo: string?)
 	evAviso:FireClient(pl, t, tipo or "normal")
 end
-local function perto(pos: Vector3, r: number)
+local function perto(pos: Vector3, r: number, semOculto: boolean?)
 	local o = {}
 	for _, pl in Players:GetPlayers() do
 		local c = pl.Character
 		local h = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local hu = c and c:FindFirstChildOfClass("Humanoid")
-		if h and hu and hu.Health > 0 and P[pl] and P[pl].classe and (h.Position - pos).Magnitude < r then
+		if h and hu and hu.Health > 0 and P[pl] and P[pl].classe and (h.Position - pos).Magnitude < r * (semOculto and P[pl].agacha and 0.55 or 1) and not (semOculto and (P[pl].oculto or 0) > os.clock()) then
 			table.insert(o, { pl = pl, c = c, h = h, hu = hu, d = (h.Position - pos).Magnitude })
 		end
 	end
@@ -146,8 +148,10 @@ local function aplicaCorpo(pl: Player)
 		return
 	end
 	local r = Dados.RACAS[p.raca or "humano"]
-	Roupas.veste(c, { roupa = p.roupa, raca = p.raca, pele = r.pele, cabelo = Boneco.CABELOS[p.cabelo] or Boneco.CABELOS[1], corte = p.corte })
+	Roupas.veste(c, { roupa = p.roupa, raca = (p.maxAte or 0) > os.clock() and p.raca == "fera" and "lobiso" or p.raca, pele = r.pele, cabelo = Boneco.CABELOS[p.cabelo] or Boneco.CABELOS[1], corte = p.corte })
 	Armas.empunha(c, p.classe and p.arma or nil)
+	S.vestePecas(pl)
+	S.escudo(pl)
 	local h = c:FindFirstChildOfClass("Humanoid")
 	if h then
 		local f = h.MaxHealth > 0 and h.Health / h.MaxHealth or 1
@@ -246,7 +250,9 @@ local function morreMob(e)
 			local ms = Dados.MISSOES[p.missao]
 			if e.chefe then
 				p.honra += 10
-				p["venceu_" .. e.d.id] = true
+				if e.d.id then
+					p["venceu_" .. e.d.id] = true
+				end
 				aviso(pl, e.d.n .. " foi vencido!", "chefe")
 			end
 			if ms.i == "monstros" then
@@ -254,12 +260,13 @@ local function morreMob(e)
 				if p.conta >= ms.q then
 					avancaMissao(pl)
 				end
-			elseif ms.i == "chefe" and e.chefe and ms.k == e.d.id then
+			elseif ms.i == "chefe" and e.chefe and e.d.id and ms.k == e.d.id then
 				avancaMissao(pl)
 			end
 			estado(pl)
 		end
 	end
+	S.aoMorrer(e)
 	Debris:AddItem(e.m, 1.6)
 	if e.volta then
 		e.volta.t = os.clock() + (e.chefe and 45 or 14)
@@ -270,6 +277,7 @@ local function fereMob(e, dano: number, pl: Player?, de: Vector3?, forca: number
 	if e.morto then
 		return
 	end
+	dano = S.aoFerir(e, dano, pl)
 	e.hp -= dano
 	if pl then
 		e.quem[pl] = (e.quem[pl] or 0) + dano
@@ -331,7 +339,7 @@ local function alvosEm(pos: Vector3, olha: Vector3, al: number, ang: number, lar
 end
 
 -- ===================== DANO NOS JOGADORES =====================
-local function fereJogador(pl: Player, dano: number, de: Vector3?, forca: number?)
+local function fereJogador(pl: Player, dano: number, de: Vector3?, forca: number?, quem: any)
 	local p, c = P[pl], pl.Character
 	local h = c and c:FindFirstChildOfClass("Humanoid")
 	if not p or not h or h.Health <= 0 or not p.classe then
@@ -341,6 +349,10 @@ local function fereJogador(pl: Player, dano: number, de: Vector3?, forca: number
 		return
 	end
 	local f = Dados.CLASSES[p.classe].def * (1 - (atrRaca(p, 4) - 1) * 0.5) * (1 - 0.01 * p.atr.vida)
+	dano = S.recebe(pl, p, dano, de, quem)
+	if dano <= 0 then
+		return
+	end
 	h:TakeDamage(dano * f)
 	evAviso:FireClient(pl, "", "ferido", de, forca)
 end
@@ -384,7 +396,7 @@ local function danoArma(p, a): number
 	if p.molhado and p.raca == "peixe" then
 		m *= 1.25
 	end
-	return a.f * 10 * m
+	return a.f * 10 * m * S.mulDano(p, a, p.arma)
 end
 local function corpo(pl: Player)
 	local c = pl.Character
@@ -508,7 +520,16 @@ function acoes.atacar(pl, p, dir)
 	if agora < (p.prox or 0) - 0.06 then
 		return
 	end
-	local d = a.d * ((a.g == "leve" and p.classe == "assassino") and 0.85 or 1)
+	if p.montado and p.esp ~= "cavaleiro" then
+		aviso(pl, "Desmonte para lutar")
+		p.prox = agora + 1
+		return
+	end
+	p.defende = false
+	if S.golpeEspecial(pl, p, c, r) then
+		return
+	end
+	local d = a.d * ((a.g == "leve" and p.classe == "assassino") and 0.85 or 1) * (p.esp == "guardiao" and 1.2 or 1)
 	p.prox = agora + d
 	if agora > (p.ultimo or 0) + d + 0.9 then
 		p.combo = 0
@@ -546,6 +567,9 @@ function acoes.forte(pl, p, dir, carga)
 	local a = Dados.ARMAS[p.arma]
 	local agora = os.clock()
 	if agora < (p.prox or 0) then
+		return
+	end
+	if p.montado and p.esp ~= "cavaleiro" then
 		return
 	end
 	carga = (type(carga) == "number" and carga == carga) and math.clamp(carga, 0, 1) or 0
@@ -616,7 +640,7 @@ function acoes.esquiva(pl, p)
 	p.proxEsq = agora + 0.85
 	p.intocavel = math.max(p.intocavel or 0, agora + 0.4)
 	local c = corpo(pl)
-	if c then
+	if c and not p.montado then
 		marcaGolpe(c, "rola", 0.45)
 	end
 end
@@ -627,7 +651,7 @@ local function magia(p, base, tipo)
 	local cl = Dados.CLASSES[p.classe]
 	local m = cl.dano[tipo] or 1
 	local e = tipo == "magia" and (1 + 0.1 * p.atr.poder) * atrRaca(p, 5) or tipo == "arco" and (1 + 0.1 * p.atr.vel) or (1 + 0.1 * p.atr.forca) * atrRaca(p, 2)
-	return base * 10 * m * e
+	return base * 10 * m * e * S.mulDano(p, nil, p.usando)
 end
 local function emVolta(pl, pos, raio, dano, forca, tonto: number?)
 	for _, e in alvosEm(pos, V3(0, 0, -1), raio, -2) do
@@ -810,30 +834,53 @@ function poder.flamejante(pl, p, _, c, r)
 		end)
 	end
 end
+-- n de 1 a 8: técnicas; "r1" e "r2": poderes da raça
 function acoes.poder(pl, p, dir, n)
-	if not p.classe or type(n) ~= "number" then
+	if not p.classe then
 		return
 	end
-	local id = n == 4 and Dados.HAB_RACA[p.raca] or Dados.CLASSES[p.classe].hab[n]
+	local id = nil
+	if type(n) == "number" then
+		id = Dados.tecnicas(p.classe, p.esp)[n]
+	elseif n == "r1" or n == "r2" then
+		id = Dados.HAB_RACA[p.raca][n == "r1" and 1 or 2]
+	end
 	local h = id and Dados.HAB[id]
 	local c, r = corpo(pl)
-	if not h or not c or not r then
+	if not h or not c or not r or not poder[id] then
 		return
 	end
 	local agora = os.clock()
 	if agora < (p.cd[id] or 0) then
 		return
 	end
+	if p.montado and p.esp ~= "cavaleiro" then
+		aviso(pl, "Desmonte para lutar")
+		return
+	end
 	if p.mana < h.mana then
 		aviso(pl, "Sem mana")
 		return
 	end
-	if poder[id](pl, p, dir, c, r) == false then
+	if id ~= "contraAtaque" and id ~= "proteger" then
+		p.defende = false
+	end
+	p.usando = id
+	local ok = poder[id](pl, p, dir, c, r)
+	if ok == false then
 		return
 	end
 	p.mana -= h.mana
 	p.cd[id] = agora + h.cd * (1 - 0.01 * math.min(30, p.atr.poder))
-	evAviso:FireClient(pl, "", "espera", n, p.cd[id] - agora)
+	-- a técnica melhora com o treino
+	if type(n) == "number" and (p.dom[id] or 0) < 100 then
+		local antes = p.dom[id] or 0
+		p.dom[id] = math.min(100, antes + (#alvosEm(r.Position, V3(0, 0, -1), 45, -2) > 0 and 2 or 0.5))
+		if math.floor(antes / 25) < math.floor(p.dom[id] / 25) then
+			aviso(pl, "🥋 " .. h.n .. ": " .. math.floor(p.dom[id]) .. "% de domínio", "bom")
+		end
+	end
+	evAviso:FireClient(pl, "", "espera", id, p.cd[id] - agora)
 	estado(pl)
 end
 evAcao.OnServerEvent:Connect(function(pl, nome, ...)
@@ -878,21 +925,33 @@ function pedidos.arma(pl, p, id)
 		p.arma = id
 		Armas.empunha(pl.Character, id)
 		p.combo = 0
+		S.aoTrocarArma(pl)
 		estado(pl)
 		return true
+	end
+	local faltaF, pagaF = nil, nil
+	if a.ana then
+		faltaF, pagaF = S.compraAna(pl, p, id, a)
+		if faltaF then
+			return false, faltaF
+		end
 	end
 	if a.nv == 2 and not p.armas[a.k .. "1"] then
 		return false, "Compre primeiro a " .. Dados.ARMAS[a.k .. "1"].n
 	end
 	local o = preco(p, a)
-	if p.moedas < o then
+	if pagaF then
+		pagaF()
+	elseif p.moedas < o then
 		return false, "Faltam " .. (o - p.moedas) .. " moedas"
+	else
+		p.moedas -= o
 	end
-	p.moedas -= o
 	p.honra += 1
 	p.armas[id] = true
 	p.arma = id
 	Armas.empunha(pl.Character, id)
+	S.aoTrocarArma(pl)
 	estado(pl)
 	task.spawn(salva, pl)
 	return true, "Agora é sua: " .. a.n .. "!"
@@ -943,6 +1002,9 @@ function pedidos.estado(pl)
 end
 function pedidos.voltar(pl)
 	local c = corpo(pl)
+	if P[pl].sala then
+		return pedidos.saiSala(pl, P[pl])
+	end
 	if c then
 		c:PivotTo(CF(Mapa.ponto(1, Mapa.INICIO) + V3(0, 4, 0)))
 	end
@@ -962,8 +1024,12 @@ local function conversa(pl: Player, tipo: string, id: string, nome: string)
 	if not p or not p.classe then
 		return
 	end
-	if tipo == "armas" or tipo == "roupas" then
+	if tipo == "armas" or tipo == "roupas" or tipo == "cavalos" then
 		evAbre:FireClient(pl, tipo, nome)
+		return
+	end
+	if tipo == "compra" or tipo == "pedido" then
+		S.pedido(pl, tonumber(id) or 2, tipo, nome)
 		return
 	end
 	local ms = Dados.MISSOES[p.missao]
@@ -1005,12 +1071,13 @@ task.spawn(function()
 		raiz.Anchored = true
 		Boneco.placa(m, q[3], q[4] == "fala" and 0xf0e6cc or 0xffd070, 2.6)
 		local pp = Instance.new("ProximityPrompt")
-		pp.ActionText = q[4] == "armas" and "Ver armas" or q[4] == "roupas" and "Ver roupas" or "Falar"
+		pp.ActionText = q[4] == "armas" and "Ver armas" or q[4] == "roupas" and "Ver roupas" or q[4] == "cavalos" and "Alugar cavalo" or "Falar"
 		pp.ObjectText = q[3]
 		pp.HoldDuration = 0
 		pp.MaxActivationDistance = 11
 		pp.RequiresLineOfSight = false
-		pp.KeyboardKeyCode = Enum.KeyCode.E
+		pp.KeyboardKeyCode = Enum.KeyCode.G
+		pp.GamepadKeyCode = Enum.KeyCode.ButtonB
 		pp.Parent = raiz
 		pp.Triggered:Connect(function(pl)
 			conversa(pl, q[4], q[2], q[3])
@@ -1037,9 +1104,9 @@ end
 table.insert(vagas, { reino = 0, pos = Mapa.COVIL, chefe = Dados.IGNAROTH, t = 0 })
 
 local function cria(v)
-	local d = v.chefe or Dados.BICHOS[v.tp]
+	local d = v.chefe or v.def or Dados.BICHOS[v.tp]
 	local m, quadril, alt = Criaturas.monta(d)
-	local mult = v.chefe and 14 or 10 * (1 + (v.reino - 1) * 0.06)
+	local mult = v.mult or v.chefe and 14 or 10 * (1 + (v.reino - 1) * 0.06)
 	local hp = d.hp * mult
 	local hu = Boneco.humanoide(m, d.n, 100, d.v, quadril)
 	hu:SetStateEnabled(Enum.HumanoidStateType.Climbing, false)
@@ -1057,7 +1124,7 @@ local function cria(v)
 	pcall(function()
 		raiz:SetNetworkOwner(nil)
 	end)
-	local e = { m = m, hu = hu, raiz = raiz, d = d, hp = hp, hpM = hp, quem = {}, casa = v.pos, chefe = v.chefe ~= nil, volta = v, r = d.c == "dragao" and 7 * s or 1.6 * s, tonto = 0, prox = 0, anda = 0, morto = false }
+	local e = { tp = v.tp, m = m, hu = hu, raiz = raiz, d = d, hp = hp, hpM = hp, quem = {}, casa = v.pos, chefe = v.chefe ~= nil, volta = v, r = d.c == "dragao" and 7 * s or 1.6 * s, tonto = 0, prox = 0, anda = 0, morto = false }
 	mobs[m] = e
 	v.e = e
 	return e
@@ -1098,7 +1165,7 @@ local function golpeMob(e, alvo)
 					local dir = (ate - de).Unit
 					local rel = h.Position - de
 					if (rel - dir * rel:Dot(dir)).Magnitude < 3 then
-						fereJogador(alvo.pl, d.d * 7, de, 18)
+						fereJogador(alvo.pl, d.d * 7, de, 18, e)
 					end
 				end
 			end)
@@ -1114,7 +1181,7 @@ local function golpeMob(e, alvo)
 		for _, q in perto(e.raiz.Position, d.al + e.r + 3) do
 			local v = (q.h.Position - e.raiz.Position) * V3(1, 0, 1)
 			if v.Magnitude < d.al + e.r * 0.4 and (v.Magnitude < 3 or v.Unit:Dot(olha) > 0.25) then
-				fereJogador(q.pl, d.d * 7, e.raiz.Position, 20)
+				fereJogador(q.pl, d.d * 7, e.raiz.Position, 20, e)
 			end
 		end
 	end)
@@ -1267,7 +1334,21 @@ local function pensa(e, agora)
 	end
 	local vista = e.chefe and 62 or 42
 	local alvo, md = nil, vista
-	for _, q in perto(pos, vista + (next(e.quem) and 26 or 0)) do
+	if e.isca and agora < (e.iscaAte or 0) and not e.isca.fora then
+		-- atraído por um aliado: bate nele e esquece o jogador
+		local ip = e.isca.raiz.Position
+		if (ip - pos).Magnitude > e.d.al + 4 then
+			e.hu:MoveTo(ip)
+		else
+			e.hu:MoveTo(pos)
+			if agora > e.prox then
+				e.prox = agora + 1.8
+				marcaGolpe(e.m, "dir", 0.9)
+			end
+		end
+		return
+	end
+	for _, q in perto(pos, vista + (next(e.quem) and 26 or 0), true) do
 		local peso = q.pl == e.alvo and q.d - 12 or q.d
 		if peso < md and (q.h.Position - e.casa).Magnitude < (e.chefe and 75 or 95) then
 			alvo, md = q, peso
@@ -1344,6 +1425,19 @@ task.spawn(function()
 	end
 end)
 
+-- a criatura domada sai da luta sem dar prêmio
+function S.foge(e)
+	e.morto = true
+	mobs[e.m] = nil
+	e.m:Destroy()
+	if e.volta then
+		e.volta.t = os.clock() + 14
+		e.volta.e = nil
+		if e.volta.sala then
+			e.volta.sala.vivos -= 1
+		end
+	end
+end
 -- ===================== PORTAIS E LUGARES =====================
 local function teleporta(pl: Player, c: Model, para: CFrame)
 	local p = P[pl]
@@ -1352,6 +1446,10 @@ local function teleporta(pl: Player, c: Model, para: CFrame)
 	c:PivotTo(para)
 	evAviso:FireClient(pl, "", "portal")
 end
+for k, v in { corpo = corpo, aviso = aviso, efeito = efeito, estado = estado, perto = perto, mobs = mobs, poder = poder, acoes = acoes, pedidos = pedidos, fereMob = fereMob, alvosEm = alvosEm, marcaGolpe = marcaGolpe, magia = magia, emVolta = emVolta, tiro = tiro, mira = mira, ganhaXp = ganhaXp, salva = salva, cria = cria, tiraMob = tiraMob, teleporta = teleporta, aplicaCorpo = aplicaCorpo, manaMax = manaMax, evAviso = evAviso, evAbre = evAbre } do
+	S[k] = v
+end
+require(L:WaitForChild("Aventura") :: any)(S)
 local pastaPortais = mapa:FindFirstChild("Portais")
 local LUG = { { "poco", V3(0, 0, -50), 13 }, { "castelo", V3(0, 0, 44), 18 }, { "portao", V3(0, 0, -126), 14 } }
 task.spawn(function()
@@ -1394,21 +1492,44 @@ task.spawn(function()
 						end
 					end
 				end
-				if r.Position.Y < -60 then
+				if r.Position.Y < -60 and not p.sala then
 					h.Health = 0
 				end
 				p.molhado = h:GetState() == Enum.HumanoidStateType.Swimming
+				if p.molhado and p.montado then
+					S.desmonta(pl)
+				end
+				S.ritmo(pl)
 			end
 		end
 	end
 end)
 -- mana, vida e tempo
+local hora = 9.5
+function S.hora(n: number?): number
+	hora = n or hora
+	Lighting:SetAttribute("Hora", hora)
+	return hora
+end
+S.hora(hora)
+-- velocidade certa na hora em que um poder começa ou acaba
+function S.ritmo(pl: Player)
+	local p, c = P[pl], pl.Character
+	if p and p.classe and c then
+		local cv = p.montado and Dados.CAVALOS[p.montado]
+		local v = cv and 16 * cv.v * 1.5 or velocidade(p) * ((p.molhado and p.raca == "peixe") and 1.6 or 1) * (p.agacha and 0.5 or 1) * (p.defende and 0.45 or 1)
+		if math.abs((c:GetAttribute("VelBase") or 0) - v) > 0.05 then
+			c:SetAttribute("VelBase", v)
+		end
+	end
+end
 task.spawn(function()
 	local t = 0
 	while true do
 		task.wait(1)
 		t += 1
-		Lighting.ClockTime = (Lighting.ClockTime + 24 / 1200) % 24
+		hora = (hora + 24 / 1200) % 24
+		Lighting:SetAttribute("Hora", hora)
 		for _, pl in Players:GetPlayers() do
 			local p = P[pl]
 			local c, _, h = corpo(pl)
@@ -1419,7 +1540,7 @@ task.spawn(function()
 				end
 				evAviso:FireClient(pl, "", "mana", p.mana, mm)
 				if p.raca == "demonio" then
-					local sol = Lighting.ClockTime > 11 and Lighting.ClockTime < 13
+					local sol = hora > 11 and hora < 13 and not p.sala
 					if sol and h.Health > h.MaxHealth * 0.35 then
 						h.Health -= 1
 					elseif not sol and h.Health < h.MaxHealth then
@@ -1428,10 +1549,7 @@ task.spawn(function()
 				elseif p.raca ~= "vampiro" and h.Health < h.MaxHealth then
 					h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * 0.008)
 				end
-				local alvoV = velocidade(p) * ((p.molhado and p.raca == "peixe") and 1.6 or 1)
-				if math.abs((c:GetAttribute("VelBase") or 0) - alvoV) > 0.05 then
-					c:SetAttribute("VelBase", alvoV)
-				end
+				S.ritmo(pl)
 			end
 		end
 		if t % 90 == 0 then
@@ -1460,6 +1578,7 @@ local function personagem(pl: Player, c: Model)
 	h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	c:SetAttribute("Rig", "humano")
 	c:SetAttribute("Esc", 1)
+	S.zera(pl)
 	c:SetAttribute("VelBase", velocidade(p))
 	p.mana = manaMax(p)
 	aplicaCorpo(pl)
@@ -1503,6 +1622,7 @@ for _, pl in Players:GetPlayers() do
 end
 Players.PlayerRemoving:Connect(function(pl)
 	salva(pl)
+	S.zera(pl)
 	P[pl] = nil
 	for _, e in mobs do
 		e.quem[pl] = nil

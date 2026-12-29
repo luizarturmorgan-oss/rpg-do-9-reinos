@@ -1,4 +1,5 @@
 local API = API_
+local MOUSE, TECLAB, ESTUDIO = nil, {}, true
 local rtype = typeof
 local MT = {}
 local function typeof(v)
@@ -116,7 +117,13 @@ local U2m = { __t = "UDim2" } U2m.__index = function(_, k) error("UDim2." .. tos
 local UDim2 = { new = function(a, b, c, d) num(a, "UDim2") num(b, "UDim2") num(c, "UDim2") num(d, "UDim2") return setmetatable({ X = UDim.new(a, b), Y = UDim.new(c, d) }, U2m) end }
 UDim2.fromOffset = function(x, y) return UDim2.new(0, x, 0, y) end
 UDim2.fromScale = function(x, y) return UDim2.new(x, 0, y, 0) end
+CFrame.fromEulerAnglesYXZ = function(x, y, z) return CFrame.Angles(0, y, 0) * CFrame.Angles(x, 0, 0) * CFrame.Angles(0, 0, z) end
+Vector3.zero = V3(0, 0, 0)
+local Random = { new = function(s) return { NextNumber = function() return math.random() end } end }
+U2m.__add = function(a, b) return UDim2.new(a.X.Scale + b.X.Scale, a.X.Offset + b.X.Offset, a.Y.Scale + b.Y.Scale, a.Y.Offset + b.Y.Offset) end
+U2m.__sub = function(a, b) return UDim2.new(a.X.Scale - b.X.Scale, a.X.Offset - b.X.Offset, a.Y.Scale - b.Y.Scale, a.Y.Offset - b.Y.Offset) end
 local function simples(n) local m = { __t = n } return { new = function(...) return setmetatable({ a = { ... } }, m) end } end
+local NumberRange, NumberSequenceKeypoint = simples("NumberRange"), simples("NumberSequenceKeypoint")
 local ColorSequence, NumberSequence, TweenInfo = simples("ColorSequence"), simples("NumberSequence"), simples("TweenInfo")
 local RaycastParams = { new = function() return setmetatable({}, { __t = "RaycastParams" }) end }
 local Enum = {}
@@ -187,7 +194,7 @@ end
 local PADRAO = {
 	Size = function(o) return o._i.anc.BasePart and V3(4, 1.2, 2) or nil end,
 }
-local FIX = { Transparency = 0, Archivable = true, CanCollide = true, CanTouch = true, CanQuery = true, CastShadow = true, Visible = true, Enabled = true, MaxHealth = 100, Health = 100, WalkSpeed = 16, ClockTime = 14, TextTransparency = 0, BackgroundTransparency = 0, ZIndex = 1, HipHeight = 0, KeyboardEnabled = false, TouchEnabled = false }
+local FIX = { Transparency = 0, Archivable = true, CanCollide = true, CanTouch = true, CanQuery = true, CastShadow = true, Visible = true, Enabled = true, MaxHealth = 100, Health = 100, WalkSpeed = 16, ClockTime = 14, TextTransparency = 0, BackgroundTransparency = 0, ZIndex = 1, HipHeight = 0, KeyboardEnabled = false, MouseEnabled = false, FieldOfView = 70, LocalTransparencyModifier = 0, PlaybackSpeed = 1, JumpPower = 50, TouchEnabled = false }
 local M = {}
 local contagem = 0
 local function desc(o, r) for _, c in o._ch do table.insert(r, c) desc(c, r) end return r end
@@ -223,7 +230,7 @@ local function tipoOk(t, v)
 	if t:find("undefined") and v == nil then return true end
 	t = t:gsub(" | undefined", "")
 	if t == "ContentId" then t = "string" end
-	if t == "number" or t == "string" or t == "boolean" or t == "CFrame" or t:match("^Vector") or t == "Color3" or t:match("^UDim") or t == "ColorSequence" or t == "NumberSequence" then
+	if t == "number" or t == "string" or t == "boolean" or t == "CFrame" or t:match("^Vector") or t == "Color3" or t:match("^UDim") or t == "NumberRange" or t == "ColorSequence" or t == "NumberSequence" then
 		if tv == "number" and v ~= v then return false end
 		return tv == t
 	end
@@ -247,6 +254,7 @@ Im.__index = function(o, k)
 	if v ~= nil then return v end
 	if k == "Parent" then return rawget(o, "_par") end
 	if k == "ClassName" then return o._c end
+	if k == "Changed" then local s = o._s[k] if not s then s = sinal() o._s[k] = s end return s end
 	local i = rawget(o, "_i")
 	local p = i.p[k]
 	if p then
@@ -310,6 +318,11 @@ function M.noMundo(o) local p = o while p do if p._c == "Workspace" then return 
 function M.MoveTo(o, p) assert(typeof(p) == "Vector3") o._vai = p end
 function M.TakeDamage(o, d) assert(d == d, "dano NaN") o.Health = o.Health - d end
 function M.SetStateEnabled() end
+function M.Emit(o, n) assert(o._c == "ParticleEmitter" and type(n) == "number" and n > 0) end
+function M.GetMouseDelta() local d = MOUSE or V2(0, 0) return d end
+function M.IsKeyDown(_, k) assert(k.EnumType == "KeyCode") return TECLAB ~= nil and TECLAB[k.Name] == true end
+function M.GetServerTimeNow() return agoraV + 5000 end
+function M.IsStudio() return ESTUDIO == true end
 function M.GetState(o) return o._st or Enum.HumanoidStateType.Running end
 function M.ChangeState(o, s) assert(typeof(s) == "EnumItem") o._st = s end
 -- terreno
@@ -338,6 +351,7 @@ API.c.RemoteFunction[2].OnServerInvoke = "wany"
 local game = novaI("DataModel")
 local workspace = novaI("Workspace") workspace._v.Name = "Workspace"
 poePai(workspace, game)
+workspace._v.Gravity = 196.2
 local terrI = novaI("Terrain") poePai(terrI, workspace) workspace._v.Terrain = terrI
 local cam = novaI("Camera") poePai(cam, workspace) workspace._v.CurrentCamera = cam
 cam._v.CFrame = CFrame.new(0, 10, 20)
@@ -363,7 +377,7 @@ end
 local Run, UIS, Plrs = M.GetService(nil, "RunService"), M.GetService(nil, "UserInputService"), M.GetService(nil, "Players")
 M.GetService(nil, "Lighting") M.GetService(nil, "StarterGui") M.GetService(nil, "SoundService")
 local RS = M.GetService(nil, "ReplicatedStorage")
-UIS._v.KeyboardEnabled = not TOQUE UIS._v.TouchEnabled = TOQUE
+UIS._v.MouseEnabled = not TOQUE UIS._v.KeyboardEnabled = not TOQUE UIS._v.TouchEnabled = TOQUE
 -- módulos
 local MOD, feito = {}, {}
 local function require(s) if typeof(s) ~= "Instance" or s._c ~= "ModuleScript" then error("require errado", 2) end local n = s._v.Name if feito[n] == nil then feito[n] = MOD[n](s) end return feito[n] end
@@ -388,7 +402,7 @@ local function passo(dt)
 	agoraV += dt
 	rodaFila()
 	-- anda os humanoides do servidor
-	for _, f in { "Monstros" } do local p = M.FindFirstChild(workspace, f) if p then for _, m in p._ch do
+	for _, f in { "Monstros", "Aliados" } do local p = M.FindFirstChild(workspace, f) if p then for _, m in p._ch do
 		local h, r = M.FindFirstChildOfClass(m, "Humanoid"), m._v.PrimaryPart
 		if h and h._vai and r then local d = (h._vai - r.Position) * V3(1, 0, 1) if d.Magnitude > 0.5 then local s = math.min(d.Magnitude, h.WalkSpeed * dt) local n = r.Position + d.Unit * s r.CFrame = look(n, n + d) r._v.AssemblyLinearVelocity = d.Unit * h.WalkSpeed else r._v.AssemblyLinearVelocity = V3() end end
 	end end end

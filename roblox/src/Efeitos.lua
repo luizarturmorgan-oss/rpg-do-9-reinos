@@ -58,6 +58,31 @@ local function faiscas(pos, c, n, forca, tam: number?)
 		some(p, 0.35 + math.random() * 0.3, { Position = pos + d, Size = V3(0.1, 0.1, 0.1) })
 	end
 end
+-- partículas de verdade: brilho, fumaça e fogo
+local TEX = { brilho = "rbxasset://textures/particles/sparkles_main.dds", fumaca = "rbxasset://textures/particles/smoke_main.dds", fogo = "rbxasset://textures/particles/fire_main.dds" }
+function Efeitos.jorra(pos: Vector3, c, n: number, tex: string, tam: number, vel: number, vida: number, sobe: number?)
+	local a = Instance.new("Attachment")
+	a.WorldPosition = pos
+	a.Parent = workspace.Terrain
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = TEX[tex]
+	e.Color = ColorSequence.new(cor3(c))
+	e.LightEmission = tex == "fumaca" and 0.1 or 0.9
+	e.LightInfluence = tex == "fumaca" and 1 or 0
+	e.Size = NumberSequence.new(tam, tex == "fumaca" and tam * 2.4 or 0)
+	e.Transparency = NumberSequence.new(tex == "fumaca" and 0.45 or 0.05, 1)
+	e.Speed = NumberRange.new(vel * 0.4, vel)
+	e.Lifetime = NumberRange.new(vida * 0.6, vida)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Rotation = NumberRange.new(0, 360)
+	e.Drag = 3
+	e.Acceleration = V3(0, sobe or 0, 0)
+	e.Rate = 0
+	e.Parent = a
+	e:Emit(n)
+	Debris:AddItem(a, vida + 0.3)
+end
+local jorra = Efeitos.jorra
 local E: any = {}
 function E.dano(pos, d)
 	local a = Instance.new("Attachment")
@@ -82,9 +107,60 @@ function E.dano(pos, d)
 	TS:Create(t, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	Debris:AddItem(a, 0.8)
 	faiscas(pos - V3(0, 2, 0), d.cor == 0xffffff and 0xffe0a0 or d.cor, 5, 2.6, 0.35)
+	jorra(pos - V3(0, 2, 0), 0xfff0c0, 8, "brilho", 1.1, 14, 0.35)
 	Efeitos.som("pega", pos, 0.4)
 end
+function E.escudo(pos)
+	jorra(pos, 0xffe8a0, 22, "brilho", 1, 22, 0.4)
+	some(peca(V3(0.2, 2, 2), CF(pos) * CFrame.Angles(0, 1.57, 0), 0xfff0c0, "e", 0.4), 0.25, { Size = V3(5, 5, 5) })
+	Efeitos.som("boom", pos, 0.7, 1.8)
+	Efeitos.treme(pos, 0.2)
+end
+function E.aura(pos, d)
+	some(peca(V3(0.2, 3, 3), CF(pos - V3(0, 2.6, 0)), d.cor, "c", 0.3), 0.8, { Size = V3(0.2, 13, 13) })
+	jorra(pos - V3(0, 2, 0), d.cor, 26, "brilho", 1, 9, 1, 14)
+	Efeitos.som("bom", pos, 0.5, 0.8)
+end
+function E.onda(pos, d)
+	for i = 0, 2 do
+		task.delay(i * 0.09, function()
+			some(peca(V3(0.7 - i * 0.2, 2, 2), CF(pos), d.cor, "c", 0.45 + i * 0.12), 0.55, { Size = V3(0.2, d.raio * 2, d.raio * 2) })
+		end)
+	end
+	jorra(pos, d.cor, 30, "fumaca", 2.4, d.raio * 1.6, 0.7)
+	Efeitos.som("tiro", pos, 0.8, 0.5)
+end
+function E.nuvem(pos, d)
+	for i = 0, d.t * 2 - 1 do
+		task.delay(i * 0.5, jorra, pos, d.cor, 14, "fumaca", 4, d.raio * 1.4, 2)
+	end
+	local p = peca(V3(0.2, d.raio * 2, d.raio * 2), CF(pos.X, pos.Y - 2.4, pos.Z), d.cor, "c", 0.75)
+	Debris:AddItem(p, d.t)
+end
+function E.pilar(pos)
+	some(peca(V3(90, 1, 1), CF(pos + V3(0, 45, 0)), 0xfff4c0, "c", 0), 0.7, { Size = V3(90, 9, 9) })
+	jorra(pos, 0xffe89a, 26, "brilho", 1.8, 26, 0.7)
+	Efeitos.som("boom", pos, 0.7, 1.2)
+	Efeitos.treme(pos, 0.3)
+end
+function E.tentaculo(pos)
+	for i = 1, 7 do
+		local t = 3 - i * 0.32
+		local de = CF(pos - V3(0, 6, 0)) * CFrame.Angles(0, i * 0.2, 0)
+		local p = peca(V3(t, 2.6, t), de, i % 2 == 0 and 0x2a7a8a or 0x34949f, nil, 0, "SmoothPlastic")
+		TS:Create(p, TweenInfo.new(0.22 + i * 0.02), { CFrame = de * CFrame.new(math.sin(i * 0.8) * 1.6, 6 + i * 2.1, 0) }):Play()
+		task.delay(0.6, some, p, 0.4, { Position = pos - V3(0, 6, 0) })
+	end
+	jorra(pos, 0x9ae8ff, 20, "brilho", 1.3, 20, 0.6)
+	Efeitos.som("boom", pos, 0.7, 0.7)
+	Efeitos.treme(pos, 0.4)
+end
+function E.pega(pos, d)
+	jorra(pos, d.cor, 18, "brilho", 1, 12, 0.6)
+	Efeitos.som("bom", pos, 0.5, 1.4)
+end
 function E.morre(pos, d)
+	jorra(pos, d.cor, 16, "fumaca", 1.6 * d.tam, 9, 0.8)
 	faiscas(pos, d.cor, 14, 5 * d.tam, 0.9 * d.tam)
 	some(peca(V3(2, 2, 2), CF(pos), 0xffffff, "e", 0.4), 0.4, { Size = V3(8, 8, 8) * d.tam })
 	Efeitos.som("boom", pos, 0.5, 1.3)
@@ -127,11 +203,14 @@ function E.explode(pos, d)
 	some(peca(V3(2, 2, 2), CF(pos), d.cor, "e", 0.2), 0.45, { Size = V3(2, 2, 2) * d.raio })
 	some(peca(V3(1, 1, 1), CF(pos), 0xfff0c0, "e", 0), 0.3, { Size = V3(1.2, 1.2, 1.2) * d.raio })
 	faiscas(pos, d.cor, 12, d.raio * 0.6, 0.8)
+	jorra(pos, d.cor, 26, "fogo", d.raio * 0.3, d.raio * 2, 0.6)
+	jorra(pos, 0x3a3430, 12, "fumaca", d.raio * 0.24, d.raio, 1.3, 4)
 	Efeitos.som("boom", pos, 0.8, 0.8)
 	Efeitos.treme(pos, 0.5)
 end
 function E.chao(pos, d)
 	some(peca(V3(0.3, 2, 2), CF(pos + V3(0, 0.3, 0)), 0xffe0a0, "c", 0.35), 0.4, { Size = V3(0.3, d.raio * 2, d.raio * 2) })
+	jorra(pos + V3(0, 0.6, 0), 0xb09a78, 20, "fumaca", 2.2, d.raio * 1.5, 0.9)
 	for i = 1, 9 do
 		local a = i * 0.7
 		local q = pos + V3(math.cos(a), 0, math.sin(a)) * d.raio * 0.65
@@ -163,6 +242,9 @@ function E.raio(pos, d)
 	Efeitos.som("pega", d.ate, 0.6, 1.8)
 end
 function E.cone(pos, d)
+	for i = 1, 5 do
+		jorra(pos + d.olha * (i * d.alc / 5.5), d.cor, 9, "fogo", 1.2 + i * 0.5, 9, 0.6, 5)
+	end
 	for i = 1, 16 do
 		task.delay(i * 0.03, function()
 			local a = (math.random() - 0.5) * 1
@@ -194,6 +276,7 @@ function E.chuva(pos, d)
 	Efeitos.som("tiro", pos, 0.7)
 end
 function E.cura(pos)
+	jorra(pos - V3(0, 2, 0), 0x9affa0, 30, "brilho", 1, 8, 1.1, 12)
 	for i = 1, 12 do
 		local a = i * 0.52
 		local q = pos + V3(math.cos(a) * 3, -2, math.sin(a) * 3)
@@ -207,7 +290,7 @@ function E.sobe(pos)
 	Efeitos.som("bom", pos, 0.8, 0.8)
 end
 function E.fumaca(pos, d)
-	faiscas(pos, d.cor, 14, 4, 1.6)
+	jorra(pos, d.cor, 34, "fumaca", 3, 14, 1.2, 2)
 	Efeitos.som("tiro", pos, 0.5, 1.4)
 end
 function E.sangue(pos)

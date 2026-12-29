@@ -43,9 +43,8 @@ D.HAB = {
 	flechaVento = { n = "Flecha do Vento", ic = "🍃", cd = 7, mana = 25 },
 	chuvaFlechas = { n = "Chuva de Flechas", ic = "🌧️", cd = 12, mana = 30 },
 	curaAnjo = { n = "Cura Mágica", ic = "💖", cd = 14, mana = 30 },
-	flamejante = { n = "Sopro Flamejante", ic = "🐉", cd = 9, mana = 25 },
+	flamejante = { n = "Liberação Flamejante", ic = "🔥", cd = 9, mana = 25 },
 }
-D.HAB_RACA = { anjo = "curaAnjo", dragao = "flamejante" }
 
 -- ===== ARMAS (d ritmo, f força, al alcance em studs, ang abertura, tipo de dano, mov movimentos) =====
 D.ARMAS = {
@@ -237,4 +236,238 @@ function D.reino(id)
 	end
 	return nil
 end
+
+-- ===== TÉCNICAS DAS ESPECIALIZAÇÕES (as mesmas do jogo do site) =====
+local TEC = {
+	{ "guardiao", "Guardião da Montanha", "🗿", 26, 30, "Um gigante de pedra luta ao seu lado por 12 s." },
+	{ "falcao", "Falcão", "🦅", 20, 25, "O filhote da Brisa ataca os inimigos por 12 s." },
+	{ "proteger", "Proteger", "🛡️", 16, 25, "Por 6 s você recebe metade do dano, e os inimigos por perto só atacam você." },
+	{ "golpePesado", "Golpe Pesado", "🪓", 9, 22, "Uma pancada enorme na frente, que deixa os inimigos tontos." },
+	{ "punhoCarregado", "Punho Carregado", "👊", 8, 20, "Junta força e solta um soco que atravessa tudo na frente." },
+	{ "chamaCavalo", "Chamar o Cavalo", "🐴", 3, 8, "O seu cavalo vem correndo e você já monta. Use de novo para descer." },
+	{ "carga", "Carga", "🏇", 10, 22, "Avança e atropela quem estiver no caminho. Montado, bate mais forte." },
+	{ "invocaLobo", "Lobos Espirituais", "🐺", 22, 28, "Dois lobos feitos de luz caçam os seus inimigos por 16 s." },
+	{ "invocaGolem", "Golem Arcano", "🗿", 30, 38, "Um golem esmaga os inimigos por 14 s, e eles vão atrás dele." },
+	{ "labareda", "Labareda", "🌋", 5, 20, "Fogo: lança chamas à frente." },
+	{ "mare", "Maré", "🌊", 6, 20, "Água: onda que fere, empurra e cura um pouco." },
+	{ "peleDePedra", "Pele de Pedra", "🪨", 12, 20, "Terra: metade do dano recebido por 6 s." },
+	{ "vendaval", "Vendaval", "🌪️", 10, 20, "Ar: +50% de velocidade por 5 s e empurra quem está perto." },
+	{ "cura", "Luz Curativa", "💖", 8, 20, "Cura 60 de vida, e um pouco dos amigos por perto." },
+	{ "maldicao", "Maldição", "👁️", 12, 28, "Marca até 5 inimigos por 6 s. Eles perdem vida e recebem 20% mais dano." },
+	{ "dreno", "Dreno Vital", "🩸", 11, 26, "Puxa a vida de até 3 inimigos por perto." },
+	{ "fumaca", "Bomba de Fumaça", "💨", 12, 20, "Os inimigos perdem você de vista por 3 s, e o próximo golpe causa x3." },
+	{ "clone", "Clone de Sombra", "👥", 18, 30, "Duas sombras lutam ao seu lado por 8 s." },
+	{ "esconde", "Esconder-se", "🌑", 14, 20, "Entra na própria sombra por 5 s. O golpe de surpresa causa x3." },
+	{ "desafio", "Desafio", "⚔️", 14, 16, "Por 10 s, 40% mais dano no desafiado e 40% menos dano dele." },
+	{ "contraAtaque", "Contra-Ataque", "🤺", 8, 14, "Em guarda por 1,2 s. Se alguém te acertar, você devolve o golpe." },
+	{ "laminaVeneno", "Lâmina Envenenada", "🗡️", 16, 16, "Por 10 s, cada golpe envenena. Junta até 3 vezes." },
+	{ "nuvemVeneno", "Nuvem de Veneno", "☠️", 14, 28, "Uma nuvem tóxica por 6 s." },
+	{ "tiroPreciso", "Tiro de Precisão", "🎯", 8, 18, "Uma flecha que vai longe e atravessa todos no caminho." },
+	{ "rajada", "Rajada Veloz", "🏹", 10, 22, "Sete flechas seguidas, uma atrás da outra." },
+	{ "rastrear", "Rastrear", "🐾", 18, 12, "Mostra os inimigos por 14 s. Eles recebem 20% mais dano." },
+	{ "armadilha", "Armadilha", "🪤", 7, 15, "Deixa uma armadilha no chão. Quem pisar fica preso por 3 s." },
+	{ "chamaFera", "Chamar Fera", "🐗", 24, 28, "Uma criatura do reino onde você está luta ao seu lado por 20 s." },
+	{ "domar", "Domar", "💚", 12, 22, "Faz amizade com uma criatura com metade da vida ou menos, por 45 s." },
+	{ "flechasGuiadas", "Flechas Guiadas", "💫", 8, 24, "Cinco flechas de magia que perseguem os inimigos." },
+	{ "flechaElemental", "Flecha Elemental", "🔥", 9, 26, "Muda a cada uso: fogo explode, gelo congela e raio salta." },
+	-- poderes de raça
+	{ "purifica", "Purificação", "🕊️", 10, 20, "Tira os efeitos ruins e cura um pouco." },
+	{ "instinto", "Instinto Bestial", "🐾", 20, 10, "Por 8 s, mais força, velocidade e defesa, e você vê os inimigos." },
+	{ "formaDragao", "Transformação Dracônica", "🐉", 40, 0, "Por 20 s, mais forte, mais rápido e mais resistente." },
+	{ "sangue", "Beber sangue", "🩸", 4, 0, "Recupera um quarto da vida com o inimigo mais perto." },
+	{ "visao", "Olhar ao longe", "👁️", 0, 0, "Enxerga mais longe." },
+	{ "oficina", "Oficina do Anão", "⚒️", 0, 0, "Forja armas e armaduras em qualquer lugar." },
+}
+for _, t in TEC do
+	D.HAB[t[1]] = { n = t[2], ic = t[3], cd = t[4], mana = t[5], d = t[6] }
+end
+local TX = { giratorio = "Gira a arma e fere todos ao redor.", investida = "Avança com o escudo e derruba quem está na frente.", terremoto = "Pula e racha o chão.", bolaFogo = "Lança uma bola que explode.", gelo = "Congela quem está na frente por 3 s.", relampago = "Um raio que salta entre 4 inimigos.", passoSombrio = "Avança, fica intocável, e o próximo golpe causa x3.", estrelas = "Cinco estrelas de metal em leque.", maosSombra = "As sombras agarram até 6 inimigos por perto.", tiroTriplo = "Três flechas em leque.", flechaVento = "Uma flecha que atravessa todos.", chuvaFlechas = "Flechas caem do céu em volta do inimigo.", curaAnjo = "Usa mana para recuperar vida.", flamejante = "Cospe fogo à frente. Mais forte na forma de dragão." }
+for k, t in TX do
+	D.HAB[k].d = t
+end
+table.insert(D.CLASSES.guerreiro.hab, "guardiao")
+table.insert(D.CLASSES.arqueiro.hab, "falcao")
+D.HAB_RACA = { anao = { "oficina" }, elfo = { "visao" }, anjo = { "curaAnjo", "purifica" }, fera = { "instinto" }, dragao = { "formaDragao", "flamejante" }, vampiro = { "sangue" }, humano = {}, demonio = {}, peixe = {} }
+D.MAX_MAESTRIA, D.MAX_ESPERA = 10, 120
+D.MAXIMA = {
+	humano = { n = "Hora do Herói", ic = "🌟", dur = 20, d = "Por 20 s a sua vida, o seu dano, a sua velocidade e a sua defesa sobem 50%." },
+	fera = { n = "Fera Total", ic = "🐺", dur = 30, d = "Você vira o Lobo Guerreiro por 30 s: muito forte e com um salto enorme." },
+	elfo = { n = "Guardião da Floresta", ic = "🌳", dur = 30, d = "Uma árvore gigante luta por você durante 30 s. Os inimigos vão atrás dela." },
+	anao = { n = "Armadura de Runas", ic = "🗿", dur = 30, d = "Por 30 s quase nada te machuca, e cada golpe racha o chão." },
+	anjo = { n = "Julgamento Divino", ic = "⚖️", dur = 8, d = "Por 8 s, pilares de luz caem em cima dos inimigos." },
+	demonio = { n = "Portal de Nethrak", ic = "🌋", dur = 30, d = "Solta 5 diabretes e um cão infernal para lutar por você durante 30 s." },
+	vampiro = { n = "Noite Eterna", ic = "🌕", dur = 30, d = "O céu vira noite por 30 s. Você fica mais forte, mais rápido e suga vida." },
+	peixe = { n = "Chamado do Kraken", ic = "🐙", dur = 20, d = "Por 20 s, tentáculos gigantes saem do chão e batem nos inimigos." },
+	dragao = { n = "Forma de Ignaroth", ic = "🐉", dur = 30, d = "Por 30 s, atacar cospe fogo e você recebe muito menos dano." },
+}
+
+-- ===== ESPECIALIZAÇÕES: quatro caminhos para cada classe =====
+D.ESPEC_MAESTRIA, D.ESPEC_TROCA = 5, 100
+D.ESPEC = {
+	guerreiro = {
+		{ id = "guardiao", n = "Guardião", ic = "🛡️", b = "Vida +35%, 20% menos dano, um pouco mais lento", hab = { "proteger" } },
+		{ id = "berserker", n = "Berserker", ic = "🔥", b = "Dano corpo a corpo +25%", hab = { "golpePesado" } },
+		{ id = "monge", n = "Monge", ic = "👊", b = "15% de chance de golpe preciso (dano x2)", hab = { "punhoCarregado" } },
+		{ id = "cavaleiro", n = "Cavaleiro", ic = "🐴", b = "Cavalo próprio, de graça, e luta montado", hab = { "chamaCavalo", "carga" } },
+	},
+	mago = {
+		{ id = "invocador", n = "Invocador", ic = "🌀", b = "Nunca luta sozinho", hab = { "invocaLobo", "invocaGolem" } },
+		{ id = "elemental", n = "Elemental", ic = "🌋", b = "Fogo, água, terra e ar", hab = { "labareda", "mare", "peleDePedra", "vendaval" } },
+		{ id = "medico", n = "Médico", ic = "💚", b = "Cura a si mesmo e aos amigos", hab = { "cura" } },
+		{ id = "bruxo", n = "Bruxo", ic = "🕯️", b = "Quem ele marca recebe 20% mais dano", hab = { "maldicao", "dreno" } },
+	},
+	assassino = {
+		{ id = "ninja", n = "Ninja", ic = "🥷", b = "Corrida ninja, mais rápida", hab = { "fumaca", "clone" } },
+		{ id = "sombra", n = "Sombra", ic = "🌑", b = "Entra na própria sombra", hab = { "esconde" } },
+		{ id = "duelista", n = "Duelista", ic = "🤺", b = "Mais forte contra quem ele desafia", hab = { "desafio", "contraAtaque" } },
+		{ id = "veneficista", n = "Veneficista", ic = "🧪", b = "Os venenos se juntam no inimigo", hab = { "laminaVeneno", "nuvemVeneno" } },
+	},
+	arqueiro = {
+		{ id = "atirador", n = "Atirador", ic = "🎯", b = "Até 30% mais dano em quem está longe", hab = { "tiroPreciso", "rajada" } },
+		{ id = "cacador", n = "Caçador", ic = "🐾", b = "Quem ele rastreia recebe 20% mais dano", hab = { "rastrear", "armadilha" } },
+		{ id = "bestiario", n = "Bestiário", ic = "🦊", b = "Cada reino tem uma fera diferente", hab = { "chamaFera", "domar" } },
+		{ id = "mistico", n = "Arqueiro Místico", ic = "✨", b = "As flechas dele têm vida própria", hab = { "flechasGuiadas", "flechaElemental" } },
+	},
+}
+function D.espec(classe, id)
+	for _, e in D.ESPEC[classe or ""] or {} do
+		if e.id == id then
+			return e
+		end
+	end
+	return nil
+end
+-- técnicas que o personagem tem agora, na ordem dos botões (até 8)
+function D.tecnicas(classe, esp)
+	local o = {}
+	for _, h in D.CLASSES[classe].hab do
+		table.insert(o, h)
+	end
+	local e = D.espec(classe, esp)
+	for _, h in e and e.hab or {} do
+		table.insert(o, h)
+	end
+	return o
+end
+
+-- ===== FERREIRO: peças de armadura e espadas anãs, com durabilidade =====
+D.MAT = { madeira = { "🪵", "Madeira" }, gosma = { "🟢", "Gosma de slime" }, dente = { "🦷", "Dente de goblin" }, couro = { "🟤", "Couro" }, ferro = { "⛓️", "Minério de ferro" } }
+D.ORDEM_MAT = { "ferro", "couro", "dente", "madeira", "gosma" }
+D.LARGA = { slime = "gosma", goblin = "dente", kobold = "dente", diab = "dente", lobo = "couro", javali = "couro", orc = "couro", mino = "couro", troll = "couro", lobiso = "couro", loboG = "couro", mamute = "couro", grifo = "couro", cao = "couro", harpia = "couro", gigante = "couro", draco = "couro", ent = "madeira", cogu = "madeira", aranha = "madeira", serpe = "madeira", morc = "dente", zumbi = "dente", serpM = "couro", medu = "gosma" }
+D.PECAS = { { "elmo", "🪖", "Elmo" }, { "peito", "🛡️", "Peitoral" }, { "braco", "🧤", "Braçadeiras" }, { "perna", "👖", "Perneiras" }, { "bota", "🥾", "Botas" } }
+D.METAIS = {
+	{ n = "de Ferro", d = 60, cor = 0x8a929e, def = { 2, 4, 2, 2, 2 }, c = { { ferro = 3 }, { ferro = 5, couro = 1 }, { ferro = 2 }, { ferro = 3 }, { ferro = 2 } }, o = { 25, 45, 20, 25, 20 } },
+	{ n = "de Aço", d = 110, cor = 0xd0d8e4, def = { 4, 6, 3, 4, 3 }, c = { { ferro = 6, couro = 1 }, { ferro = 9, couro = 2 }, { ferro = 5, couro = 1 }, { ferro = 6, couro = 1 }, { ferro = 5, couro = 1 } }, o = { 80, 130, 60, 80, 60 } },
+	{ n = "da Montanha", d = 200, cor = 0x6a7c98, def = { 6, 9, 4, 6, 5 }, c = { { ferro = 11, dente = 3 }, { ferro = 16, dente = 4, couro = 3 }, { ferro = 9, dente = 2 }, { ferro = 11, dente = 3 }, { ferro = 9, dente = 2 } }, o = { 240, 380, 180, 240, 190 } },
+}
+for i, e in { { "anaF", "Espada Anã de Ferro", 2.6, 160, { ferro = 5, madeira = 2 }, 50 }, { "anaA", "Espada Anã de Aço", 3.8, 320, { ferro = 10, couro = 2, madeira = 2 }, 160 }, { "anaM", "Espada da Montanha", 5, 600, { ferro = 18, couro = 3, dente = 4 }, 480 } } do
+	D.ARMAS[e[1]] = { n = e[2], ic = "⚒️", d = 0.45, f = e[3], al = 8.5, ang = 0.2, g = "perto", mov = { "dir", "esq", "cima" }, o = e[6], x = "Feita pelo ferreiro anão. Aguenta " .. e[4] .. " golpes até o conserto.", dur = e[4], c = e[5], ana = i }
+	table.insert(D.ORDEM_ARMAS, e[1])
+end
+
+-- ===== CAVALOS DE ALUGUEL =====
+D.CAVALOS = { { n = "Trigo, o castanho", c = 0x8a5630, j = 0x2a1a10, v = 1.5, o = 15 }, { n = "Noite, o negro", c = 0x2c2a30, j = 0x111014, v = 1.7, o = 25 }, { n = "Nevasca, o branco", c = 0xe8e4da, j = 0xb8b0a4, v = 1.9, o = 40 } }
+D.ALUGUEL = 300
+
+-- ===== CHEFES DO PORTAL E DAS TORRES =====
+local function ara(n, cor, cor2, esc)
+	return { n = n, c = "aranha", cor = cor, cor2 = cor2, esc = esc or 2.4, d = 1.5, v = 16 }
+end
+local function ogro(n, pele, arma, r)
+	return { n = n, c = "humano", r = r or "troll", pele = pele, esc = 2.2, arma = arma or "marreta1", d = 1.7, v = 13 }
+end
+local function gol(n, cor, luz)
+	return { n = n, c = "golem", cor = cor, luz = luz, esc = 1.7, d = 1.8, v = 11, duro = true }
+end
+local function lich(n, pele, r)
+	return { n = n, c = "humano", r = r or "esquel", pele = pele, esc = 1.8, arma = "cajado", d = 1.6, v = 13 }
+end
+local CH = {
+	aranha = ara("Arakna, a Aranha Gigante", 0x3a2c44, 0xc04aff, 2.8), ogro = ogro("Grumak, o Rei Ogro", 0x6a8a4a, "machadao1", "orc"), golem = gol("Colosso de Gelo", 0x8ac4ea, 0xffffff), lich = lich("Morvath, o Rei Lich", 0xd8e8d0),
+	dragao = { n = "Ignaroth, o Dragão Vermelho", c = "dragao", cor = 0xb02a1c, cor2 = 0xe8b060, asa = 0x7a1810, esc = 1.1, d = 2.2, v = 15 },
+	cAra = ara("Dona Juba, a Aranha-Leão", 0xb87a34, 0xffd070), cUrr = ogro("Urrão, o Dono da Caverna", 0x7a5a3a), cMus = ara("Musgosa, a Tecelã da Mata", 0x3a6a34, 0xb8ff7a), cToc = gol("Toco Velho, o Tronco que Anda", 0x6b4a2c, 0x5ac05a),
+	cPed = gol("Pedregão, o Teimoso", 0x86807a, 0xe8a03a), cMar = ogro("Martelão, o Mestre da Fornalha", 0xa8705a, "marreta2"), cCol = gol("Colosso de Mármore", 0xf0ece2, 0xf0c860), cEsc = lich("O Escriba do Silêncio", 0xfff8ea),
+	cEsm = ogro("Escamão, o Carrasco", 0x5a8a4a, "machadao1", "kobold"), cDra = { n = "Cinzento, o Dragão das Cinzas", c = "dragao", cor = 0x6a6a70, cor2 = 0xb8b8b0, asa = 0x44444c, esc = 0.8, d = 1.9, v = 15 }, cVcr = ara("Viúva Carmim", 0x6a1020, 0xff5a6a), cMor = lich("O Mordomo sem Rosto", 0xe0d8e0, "zumbi"),
+	cCor = gol("Coralino, o Recife Vivo", 0xe07a7a, 0x5affea), cCap = lich("O Capitão Afogado", 0x7ab0a8, "zumbi"), tOgr = ogro("Gorvak, o Carcereiro", 0x8a3a2a, "mangual2"), tGol = gol("Colosso de Lava", 0x3a2a2c, 0xff7a1a), tAra = ara("Viúva de Brasa", 0x2a1a1a, 0xff7a1a), tLic = lich("Zahar, o Arquivista", 0xe8dcc0),
+	tRei = { n = "O Senhor da Torre", c = "humano", r = "malgroth", pele = 0x3a3444, esc = 2.6, arma = "colossal2", d = 2.4, v = 15 },
+}
+for _, c in CH do
+	alcance(c)
+end
+D.CHEFES = CH
+D.BICHOS.arqueiroE = { n = "Esqueleto arqueiro", c = "humano", hp = 6, d = 0.9, v = 11, xp = 20, m = 5, al = 45, pele = 0xe8e4d4, r = "esquel", arma = "arco", tiro = 0xf4e8c8 }
+D.BICHOS.cavaleiroC = { n = "Cavaleiro caído", c = "humano", hp = 14, d = 1.3, v = 13, xp = 34, m = 9, al = 8, esc = 1.1, pele = 0x9a94a8, r = "esquel", arma = "espadaGrande" }
+D.BICHOS.cultista = { n = "Cultista", c = "humano", hp = 8, d = 1.2, v = 11, xp = 24, m = 7, al = 45, pele = 0xb8a8c0, r = "zumbi", arma = "cajado", tiro = 0xb04bff }
+local ab = { esq = "esquel", gob = "goblin", ara = "aranha", arq = "arqueiroE", bru = "orc", gelo = "golemG", cav = "cavaleiroC", cul = "cultista", imp = "diab", bra = "golemL", ped = "golemP", gua = "cavaleiroC" }
+D.ABREV = ab
+-- temas das salas: chão, parede, luz, céu escuro
+D.TEMAS = { { 0x4a4650, 0x77707f, 0xffa040, "Slate" }, { 0x5a5c4a, 0x68704a, 0x9aff5a, "Cobblestone" }, { 0x7f9fb4, 0x8fb8d4, 0x7ad4ff, "Glacier" }, { 0x524c5e, 0x5c4d73, 0xb04bff, "Slate" }, { 0x3a2c2a, 0x4a3834, 0xff5a1a, "Basalt" } }
+D.FASES = {
+	{ n = "Cripta dos Ossos", t = 1, o = { { { "esq", 3 } }, { { "esq", 3 }, { "gob", 2 } } } },
+	{ n = "Ninho das Teias", t = 1, o = { { { "ara", 5 } } }, b = "aranha", hp = 70 },
+	{ n = "Toca dos Goblins", t = 2, o = { { { "gob", 5 } }, { { "gob", 3 }, { "arq", 2 } }, { { "bru", 1 }, { "gob", 3 } } } },
+	{ n = "Trono do Ogro", t = 2, o = { { { "bru", 2 }, { "gob", 2 } } }, b = "ogro", hp = 130 },
+	{ n = "Salões Gelados", t = 3, o = { { { "gelo", 3 } }, { { "gelo", 2 }, { "arq", 3 } }, { { "gelo", 4 } } } },
+	{ n = "Coração da Geleira", t = 3, o = { { { "gelo", 3 } } }, b = "golem", hp = 210 },
+	{ n = "Necrópole Esquecida", t = 4, o = { { { "cav", 3 } }, { { "cul", 3 }, { "esq", 3 } }, { { "cav", 3 }, { "cul", 2 } } } },
+	{ n = "Altar dos Mortos", t = 4, o = { { { "cav", 2 }, { "cul", 2 } } }, b = "lich", hp = 300 },
+	{ n = "Boca do Vulcão", t = 5, o = { { { "imp", 4 } }, { { "imp", 3 }, { "bra", 2 } }, { { "bra", 3 }, { "imp", 4 } } } },
+	{ n = "Covil do Dragão", t = 5, o = {}, b = "dragao", hp = 480 },
+}
+-- torres: chave = número do reino
+D.ANDARES = 15
+D.TORRES = {
+	[1] = { n = "Torre de Valdoria", m = { "tAra", "tLic" }, f = { "esq", "arq", "cul", "imp" }, s = { "cav", "bra" }, nv = 26, se = { "Arsenal", "Biblioteca Proibida", "Salão do Trono" }, tm = { 0x6e6c78, 0x747082, 0xffc860, "Slate" }, top = "tRei" },
+	[2] = { n = "Torre das Presas", m = { "cAra", "cUrr" }, f = { "gob", "ara", "esq" }, s = { "bru", "gob" }, nv = 2, se = { "Toca de Baixo", "Salão dos Caçadores", "Pico do Uivo" }, tm = { 0x8a6c46, 0x94703e, 0xffa83a, "WoodPlanks" } },
+	[3] = { n = "Torre das Raízes", m = { "cMus", "cToc" }, f = { "ara", "gob", "arq" }, s = { "bru", "cul" }, nv = 4, se = { "Raízes", "Tronco Oco", "Copa" }, tm = { 0x5e6a42, 0x6e5a3a, 0x8aff8a, "Wood" } },
+	[4] = { n = "Torre da Bigorna", m = { "cPed", "cMar" }, f = { "gob", "esq" }, s = { "ped", "bru" }, nv = 7, se = { "Mina", "Grande Fornalha", "Salão das Runas" }, tm = { 0x6c6864, 0x77716a, 0xffa040, "Slate" } },
+	[5] = { n = "Torre das Nuvens", m = { "cCol", "cEsc" }, f = { "esq", "arq", "cul" }, s = { "gua", "cav" }, nv = 10, se = { "Jardim de Nuvens", "Biblioteca de Luz", "Salão dos Sinos" }, tm = { 0xe6dfcc, 0xe2dac8, 0xffe9a0, "Marble" } },
+	[6] = { n = "Torre das Escamas", m = { "cEsm", "cDra" }, f = { "imp", "gob", "arq" }, s = { "bra", "bru" }, nv = 13, se = { "Ninho dos Ovos", "Salão das Escamas", "Boca do Vulcão" }, tm = { 0x5e443c, 0x6e463c, 0xff8a3a, "Sandstone" } },
+	[7] = { n = "Torre de Nethrak", m = { "tOgr", "tGol" }, f = { "imp", "cul", "esq" }, s = { "bra", "ped" }, nv = 22, se = { "Prisão", "Fornalha", "Salão do Trono" }, tm = { 0x4a3630, 0x5e463e, 0xff6a1a, "Basalt" } },
+	[8] = { n = "Torre da Meia-Noite", m = { "cVcr", "cMor" }, f = { "esq", "cul", "ara" }, s = { "cav", "gua" }, nv = 16, se = { "Adega", "Salão de Baile", "Quarto da Lua" }, tm = { 0x5a5268, 0x4c4660, 0xff7a8a, "Brick" } },
+	[9] = { n = "Torre das Marés", m = { "cCor", "cCap" }, f = { "esq", "gob", "arq" }, s = { "gelo", "cav" }, nv = 19, se = { "Recife", "Naufrágio", "Fossa Funda" }, tm = { 0x5e8a94, 0x4a7c8c, 0x8af0ff, "Limestone" } },
+}
+function D.andar(k, i)
+	local t = D.TORRES[k]
+	local f = { n = t.se[math.min(3, math.ceil(i / 5))], t = t.tm, o = {}, nv = t.nv + (i - 1) * 0.3 }
+	local q = 3 + math.floor(i / 5)
+	if i == 15 then
+		f.guarda = k
+		f.o = { { { t.s[1], 2 }, { t.f[1], 2 } } }
+	elseif i % 5 == 0 then
+		f.b = t.m[i / 5]
+		f.hp = 45 + (t.nv + i * 0.3) * 8
+		f.o = { { { t.f[1], q } } }
+	else
+		f.o = { { { t.f[(i - 1) % #t.f + 1], q } }, { { t.f[i % #t.f + 1], q - 1 }, { t.s[i % 2 + 1], i > 5 and 2 or 1 } } }
+	end
+	return f
+end
+-- pedidos dos moradores e coisas que se acha no chão (chave = número do reino)
+D.PEDIDOS = {
+	[2] = { m = "ambar", ic = "🟠", n = "Âmbar da mata", pr = 12, cor = 0xffa020, compra = "Colhedora Iúna", npc = "Batedor Tork", rc = { "fera", "anao" }, qn = "O apito quebrado", b = "orc", q = 4, mo = 55, xp = 85,
+		h = { "Olhe contra o sol. Viu o bichinho dentro? É *âmbar da mata*. Ele dorme aí há um milhão de anos.", "O Tronco Oco chora âmbar quando o vento muda. O resto fica caído pela savana. Eu pago *12 moedas* por pedaço." }, s = "O bichinho mandou lembranças.",
+		qh = { "Fiu! …Fiu! …Nada. Está *quebrado*.", "Este apito chamava o meu irmão para jantar. Ele ouvia do outro lado do rio.", "Os orcs pisaram no apito. E agora eles acampam bem no caminho por onde ele volta.", "Eu conserto o apito. Você tira os orcs da trilha? São *4 orcs*. Eu pago *55 moedas de ouro*." }, qd = { "Orc faz barulho até *dormindo*. É só escutar." }, qf = { "Fiu! Ele veio! Veio *correndo* e já perguntou o que tinha para comer.", "Aqui, *55 moedas*. Ele comeu tudo. Nem deixou para você. *Desculpe.*" }, qz = { "Agora ele também tem um apito. Ninguém mais *dorme* nesta casa." } },
+	[3] = { m = "florLunar", ic = "🌸", n = "Flor lunar", pr = 12, cor = 0xd8b8ff, compra = "Perfumista Naële", npc = "Luthier Orin", rc = { "elfo", "humano" }, qn = "A corda que falta", b = "serpe", q = 4, mo = 60, xp = 90,
+		h = { "Sinta o cheiro. É *flor lunar*. Ela só abre quando acha que ninguém está olhando.", "Nascem pela floresta, longe das trilhas. Eu pago *12 moedas* por flor. Não arranque a raiz. Ela fica *triste*." }, s = "Vai virar perfume. Ou chá. Às vezes eu confundo.",
+		qh = { "Silêncio… Ouviu? A harpa está tocando *errado*.", "Meu mestre fez esta harpa para ser tocada só pelo vento. Quando ele partiu, eu prometi cuidar dela.", "Uma serpente roubou uma corda. Uma *corda*! Para fazer ninho!", "Sem ela, o vento passa e não diz nada. Você enfrentaria *4 serpentes gigantes*? Eu tenho *60 moedas de ouro*." }, qd = { "A corda brilha. Se a serpente estiver brilhando, *é essa*." }, qf = { "Escute. …É a música dele. O vento *lembrou*.", "Suas *60 moedas*. E fique mais um pouco. A próxima parte é a mais bonita." }, qz = { "Hoje o vento tocou uma música nova. Acho que era para *você*." } },
+	[4] = { m = "geodo", ic = "💠", n = "Geodo azul", pr = 14, cor = 0x58c8ff, compra = "Garimpeiro Dunk", npc = "Maquinista Hilda", rc = { "anao", "humano" }, qn = "A broca do papai", b = "golemP", q = 2, mo = 75, xp = 110,
+		h = { "Por fora é pedra feia. Por dentro é céu. *Geodo azul!* Igualzinho ao meu cunhado… não, ele é feio *dos dois lados*.", "Tem pelos cantos da caverna. Pago *14 moedas* por geodo. Quebrado eu também pago. Mas eu *choro*." }, s = "Já ouvi este aqui *brilhar*. Juro.",
+		qh = { "Cuidado onde pisa! …Tudo bem, essa peça já estava torta.", "Meu pai construiu esta broca. Dizia que ela ia chegar *do outro lado do mundo*. Chegou até aqui.", "Dois golens de pedra moram bem na frente. Toda vez que eu ligo o motor, eles vêm *reclamar do barulho*.", "Eu só queria ligar mais uma vez. Para ele. Você tira *2 golens de pedra* do caminho? Eu pago *75 moedas de ouro*." }, qd = { "Golem é lento, mas *guarda rancor*. Não fique parado." }, qf = { "Ligou! Andou *um palmo*! O maior palmo da história de Brumaforte!", "Toma, *75 moedas*. O pai ia dizer que faltou óleo. *E ia sorrir.*" }, qz = { "Mais um palmo hoje! Nesse ritmo, chego do outro lado em… *nove mil anos*." } },
+	[5] = { m = "penaOuro", ic = "🪶", n = "Pena dourada", pr = 14, cor = 0xffd860, compra = "Costureira Célia", npc = "Sineiro Amadeu", rc = { "anjo", "elfo" }, qn = "O sino mudo", b = "harpia", q = 4, mo = 60, xp = 90,
+		h = { "Não é minha! Quer dizer… *pena dourada* cai de todo mundo por aqui. É normal. *É da idade.*", "Elas ficam pousadas pelas ilhas. Eu pago *14 moedas* por pena. Faço travesseiros. Quem dorme neles *flutua* um pouco." }, s = "Vai dar um belo travesseiro. *Não olhe para baixo* quando acordar.",
+		qh = { "BOM DIA! …Desculpe. Trabalho com sino. Falo ALTO.", "Todo dia eu tocava à tarde, para quem estava longe achar o caminho de casa.", "As harpias não gostam do som. Levaram o badalo. E ontem três pessoas *se perderam na neblina*.", "Elas voltam se virem o sino inteiro. Você espanta *4 harpias*? Eu guardei *60 moedas de ouro*." }, qd = { "Tape os ouvidos quando elas gritarem. Eu *já não ouço mais nada* mesmo." }, qf = { "BLÉM! Ouviu? Os três que se perderam *acabaram de chegar*!", "AQUI, *60 MOEDAS*! …Desculpe. Aqui, 60 moedas." }, qz = { "Hoje uma senhora veio só para dizer que ouviu lá de longe. *Eu chorei alto também.*" } },
+	[6] = { m = "obsidiana", ic = "⬛", n = "Obsidiana", pr = 14, cor = 0x3a2a4a, compra = "Vidreira Kaya", npc = "Historiador Brann", rc = { "dragao", "anao" }, qn = "A página queimada", b = "escor", q = 4, mo = 65, xp = 95,
+		h = { "Cuidado, corta! Isto é *obsidiana*. É lava que esfriou com raiva.", "Fica espalhada perto do vulcão e pelo deserto. Eu pago *14 moedas* por pedaço. Faço espelhos. Eles mostram você *um pouco mais bravo*." }, s = "Este vai virar um espelho dos bons.",
+		qh = { "Não encoste no dente! …É que ele ainda *morde*. Às vezes.", "Este é o crânio do primeiro dragão. Eu escrevo a história dele. Já são quarenta anos e duzentas páginas.", "Ontem um escorpião subiu na mesa. Eu me assustei. O lampião caiu. Perdi a *última página*.", "Eu lembro cada palavra. Só não consigo escrever com escorpião na cadeira. Tiraria *4 escorpiões gigantes* daqui? Pago *65 moedas de ouro*." }, qd = { "Olhe a ponta da cauda, nunca as garras. *Página 87.*" }, qf = { "Terminei! A última frase é sobre alguém que ajudou um velho sem nem *saber a história*.", "São *65 moedas*. E o seu nome está lá. Com letra *bonita*." }, qz = { "Comecei outro livro. É sobre *escorpiões*. Tenho muita raiva para escrever." } },
+	[7] = { m = "brasaEterna", ic = "🔥", n = "Brasa eterna", pr = 14, cor = 0xff5a1a, compra = "Foguista Mora", npc = "Carcereiro Vask", rc = { "demonio", "vampiro" }, qn = "Quatro cães soltos", b = "cao", q = 4, mo = 65, xp = 95,
+		h = { "Frio? Aqui? Tome, segure. *Brasa eterna*. Nunca apaga. Minha avó usava como *travesseiro*.", "Tem no chão, por aí. É só não pisar descalço. Pago *14 moedas* por brasa." }, s = "Quentinha! Vai para o forno do pão.",
+		qh = { "Está vendo estas correntes? São *quatro*. Contei de novo hoje. Todo dia eu conto.", "Cada uma segurava um cão infernal. O obelisco cantava e eles dormiam. Aí a pedra *partiu*.", "Eu criei os quatro desde filhotes. Agora não me conhecem mais.", "Eu não consigo. Você consegue. Pare os *4 cães infernais* antes que eles achem alguém. São *65 moedas de ouro*. É o meu ano inteiro." }, qd = { "O maior tem uma orelha caída. Foi ele que me ensinou a *rir*." }, qf = { "Acabou, então. …Obrigado por não fingir que foi fácil.", "*65 moedas*. E olhe só: um deles deixou *um filhote*. Está mordendo a minha bota." }, qz = { "O filhote dorme em cima da corrente. Eu *não prendo* mais ninguém." } },
+	[8] = { m = "rosaNegra", ic = "🥀", n = "Rosa negra", pr = 13, cor = 0x7a1a38, compra = "Florista Morgana", npc = "Relojoeiro Edgar", rc = { "vampiro", "humano" }, qn = "Um minuto a mais", b = "zumbi", q = 5, mo = 60, xp = 90,
+		h = { "Uma *rosa negra*. Ela só murcha quando alguém mente perto dela. Aqui na loja duram *três dias*.", "Crescem pela névoa, longe do lampião. Pago *13 moedas* por flor." }, s = "Que linda. E repare: *não murchou*.",
+		qh = { "Que horas são? …Não precisa responder. Aqui são *sempre meia-noite*.", "Este relógio parou na noite em que a minha esposa saiu para comprar pão. Eu deixei parado. Para ela não chegar *atrasada*.", "Ontem eu quis dar corda. Pela primeira vez. Mas os zumbis batem na porta quando ouvem o tique-taque.", "Eu acho que está na hora. Você seguraria *5 zumbis* enquanto eu dou corda? Tenho *60 moedas de ouro*." }, qd = { "Eles são lentos. *Eu também fui.* Tenha paciência." }, qf = { "Tique. Taque. …Meia-noite *e um*.", "Aqui, *60 moedas*. Vou comprar pão. A padaria deve abrir *de manhã*. Vai ter manhã!" }, qz = { "Comprei dois pães. Um eu dei para a *florista*. Ela ficou vermelha. Vampira, mas ficou." } },
+	[9] = { m = "coralVivo", ic = "🪸", n = "Coral vivo", pr = 13, cor = 0xff7a8a, compra = "Jardineira Marila", npc = "Vigia Nuno", rc = { "peixe", "anao" }, qn = "O sono da pérola", b = "caran", q = 4, mo = 60, xp = 90,
+		h = { "Encoste o dedo. Ele *aperta de volta*! É *coral vivo*.", "Cresce solto no fundo. Eu replanto tudo no jardim. Pago *13 moedas* por muda." }, s = "Bem-vindo ao jardim, pequenino.",
+		qh = { "Mais baixo. Ela está dormindo. A *ostra*.", "Quando ela dorme bem, a pérola acende. E quem mora no fundo escuro consegue ver o caminho.", "Os caranguejos descobriram que dá para *batucar* na concha. A noite inteira. Eles até dançam.", "Eu já pedi por favor. Eles me beliscaram. Você afasta *4 caranguejos gigantes*? Tenho *60 moedas de ouro*. Estão um pouco molhadas." }, qd = { "Caranguejo anda de lado. Ataque de *frente*. Ele se confunde." }, qf = { "Olhe! Acendeu! Dá para ver até a *minha casa*!", "São *60 moedas*. Escorrem um pouco, mas *valem*." }, qz = { "Um caranguejo voltou e pediu desculpas. Agora ele batuca *música de ninar*." } },
+}
 return D

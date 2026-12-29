@@ -206,6 +206,23 @@ function Armas.empunha(m: Model, id: string?)
 		j.Parent = c
 		c.Parent = f
 		Armas.modelo(id :: string, c, s, f)
+		-- rastro da lâmina, aceso só na hora do golpe
+		local w = Dados.ARMAS[id :: string]
+		if nome == "Cabo" and not w.tiro then
+			local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+			local k = math.min(7, math.max(2.6, (w.al or 7) - 4.4)) * s
+			a0.Position, a1.Position = V3(0, k * 0.35, 0), V3(0, k, 0)
+			a0.Parent, a1.Parent = c, c
+			local r = Instance.new("Trail")
+			r.Name = "Rastro"
+			r.Attachment0, r.Attachment1 = a0, a1
+			r.Enabled = false
+			r.Lifetime = 0.16
+			r.LightEmission = 0.7
+			r.Color = ColorSequence.new(Color3.fromRGB(255, 244, 214))
+			r.Transparency = NumberSequence.new(0.45, 1)
+			r.Parent = c
+		end
 	end
 	mao("Cabo", id == "arco" and "Left Arm" or "Right Arm")
 	if Dados.ARMAS[id].k == "garras" then

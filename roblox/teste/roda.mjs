@@ -1,5 +1,5 @@
 import {LuauState} from 'luau-web'; import fs from 'fs';
-const SRC=new URL('../src/',import.meta.url).pathname;
+const SRC='/home/user/rpg-do-9-reinos/roblox/src/';
 export async function roda(teste,{x=1280,y=720,toque=false}={}){
   let s=`local API_=(function() ${fs.readFileSync('api.luau','utf8')} end)()\nlocal TELA,TOQUE={X=${x},Y=${y}},${toque}\n`+fs.readFileSync('mock.luau','utf8');
   const mapa=[];
