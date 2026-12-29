@@ -39,3 +39,5 @@ O progresso fica salvo no próprio aparelho. Para levar para outro, use **Progre
 
 
 Corpos humanos feitos a partir da malha base do [MakeHuman](http://www.makehumancommunity.org) (CC0). Movimentos feitos a partir das gravações da [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu).
+
+O jogo é publicado sozinho no GitHub Pages e na Cloudflare a cada envio para a branch `main`.
