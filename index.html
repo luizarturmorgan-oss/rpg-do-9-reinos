@@ -5105,7 +5105,7 @@ function vooPose(dt){const sk=kasi.userData.sks&&kasi.userData.sks[0],n=VOA.ab;i
   // o vulcão do dragão é maciço para quem vem voando
   if(rAt.k===5&&CASTI[5]){const V=CASTI[5],dx=px-V.X,dz=pz-V.Z,d=Math.hypot(dx,dz),h=py-V.y;if(d<17.5&&d>0.01&&h>1&&h<27){const m=Math.max(6,17-11.6*Math.pow(Math.min(1,h/25),0.69))+0.8;if(d<m){px=V.X+dx/d*m;pz=V.Z+dz/d*m;}}}};}
 // ================= MENU INICIAL ENXUTO: nome, Jogar, Personagem e Opções, com o seu personagem na tela =================
-const NOVID=[['🧛','Conde Valdrek de visual novo','Capa de tecido, cabelo branco e uma taça na mão'],['🐉','Chefões mais difíceis','Mais vida, golpes novos e uma fase final'],['⚔️','Arena','Crie uma sala e lute contra seus amigos'],['🧍','Personagens refeitos','Rostos com mais vida, cabelos novos e corpo mais equilibrado'],['🏃','Movimentos reais','Correr, pular, agachar e lutar'],['👥','Jogar com amigos','Sala particular para até 6 jogadores']],MN={ok:false,pos:null,a:0,D:6};
+const NOVID=[['🎸','Música de luta nova','Guitarra e bateria pesadas assim que a briga começa'],['🧛','Conde Valdrek de visual novo','Capa de tecido, cabelo branco e uma taça na mão'],['🐉','Chefões mais difíceis','Mais vida, golpes novos e uma fase final'],['⚔️','Arena','Crie uma sala e lute contra seus amigos'],['🧍','Personagens refeitos','Rostos com mais vida, cabelos novos e corpo mais equilibrado'],['👥','Jogar com amigos','Sala particular para até 6 jogadores']],MN={ok:false,pos:null,a:0,D:6};
 function abaMenu(q){['mnPrin','mnOpc'].forEach(i=>{document.getElementById(i).hidden=i!==q;});}
 function montaMenu(){if(MN.ok)return;const T_=document.getElementById('titulo'),g=i=>document.getElementById(i);if(!T_||!g('tProg')||!g('tAviso'))return;MN.ok=true;T_.classList.add('mn');
  const h=T_.querySelector('h1');h.textContent='';h.setAttribute('aria-label','Legends of Eternia');h.append(elx('small','','Legends of'),elx('span','','Eternia'));
@@ -7505,6 +7505,59 @@ VEST[7]={A:{pele:0xffece4,cabelo:CAB,tunica:PRE,calca:0x120d0e,olho:0xff2030,cab
 }};
 {const a=poseCh;poseCh=(e,dt,t)=>{a(e,dt,t);if(e.vald)e.vald.upd(e,dt,t);};}
 })();
+// ================= MÚSICA DE LUTA: guitarra pesada, baixo e bateria, tocadas pelo próprio jogo =================
+(()=>{
+// ---------- instrumentos novos ----------
+// guitarra: cordas somadas, distorção e uma caixa que tira o chiado
+const crua=(o,n,vs,H,dr,dc,lp)=>{vs.forEach((v,k)=>{for(let h=1;h<=H;h++){const q=dc?v[0]*h:meio(v[0]*h);if(q<5200)sen(o,n,q,v[1]/h,h*0.7+k*1.9,dc?dc*(0.7+h*0.06):0);}});};
+// a primeira volta só acomoda o filtro, para o som emendar sem estalo
+const caixaG=(o,n,dr,lp,v)=>{const k=1-Math.exp(-TAU*lp/SR_),kh=1-Math.exp(-TAU*230/SR_);let a=0,b=0,g=0;for(let q=0;q<2;q++)for(let i=0;i<n;i++){const x=Math.tanh(o[i]*dr+0.12);a+=(x-a)*k;b+=(a-b)*k;g+=(b-g)*kh;if(q)o[i]=(b-g)*v;}};
+INS.guita={b:[33,38,43,48],d:2,l:1,f(m,o,n){const f=mHz(m);crua(o,n,[[f,0.42],[f+0.5,0.3],[f*1.4983,0.34],[f*2-0.5,0.24]],12,0,0);caixaG(o,n,4.2,5200,1.15);}};
+INS.abafa={b:[33,38,43,48],d:0.42,f(m,o,n){const f=mHz(m);crua(o,n,[[f,0.6],[f*1.4983,0.4],[f*2.003,0.2]],10,0,9);caixaG(o,n,5,4400,1.3);for(let i=0;i<n;i++)o[i]*=Math.min(1,i/60)*Math.exp(-i/SR_*4)*Math.min(1,(n-i)/400);}};
+INS.solo={b:[62,69,76,83],d:2,l:1,f(m,o,n){const f=mHz(m);crua(o,n,[[f,0.6],[f+0.5,0.35],[f-0.5,0.3]],9,0,0);caixaG(o,n,3,5600,0.95);}};
+INS.baixo={b:[28,35,42],d:0.7,f(m,o,n){const f=mHz(m);for(let h=1;h<=8;h++)sen(o,n,f*h,0.55*Math.pow(h,-0.9),h,2.2+h*0.9);for(let i=0;i<n;i++)o[i]=Math.tanh(o[i]*1.5)*0.7*Math.min(1,i/50)*Math.min(1,(n-i)/500);}};
+{const a=fazInstr;fazInstr=ks=>a(ks.includes('tambor')?['bumbo','caixa','choca','prato','baixo','abafa','guita','tambor','solo','arco','trompa','coro']:ks);}
+// ---------- as músicas ----------
+// x = nota abafada, X = acorde aberto, . = deixa soar
+const TEMAS={
+ aco:{bpm:152,ac:BT.ac,a:BT.a,b:BT.b,r:['x.xxx.xxx.xxX.X.','x.xxx.xxX...X.X.'],k:'x.xx..x.x.xx..x.'},
+ furia:{bpm:164,ac:[[40,'m'],[40,'m'],[36,'M'],[38,'M'],[40,'m'],[43,'M'],[45,'m'],[47,'M']],
+  a:[[0,76,1],[1,79,1],[2,78,0.5],[2.5,76,0.5],[3,74,1],[4,76,3],[7,71,1],[8,72,1.5],[9.5,74,0.5],[10,76,1],[11,79,1],[12,78,2],[14,74,2],[16,76,1],[17,79,1],[18,83,2],[20,79,1.5],[21.5,78,0.5],[22,74,2],[24,76,1],[25,72,1],[26,69,1],[27,72,1],[28,75,2],[30,78,2]],
+  b:[[0,83,1.5],[1.5,79,0.5],[2,76,2],[4,79,1],[5,78,1],[6,76,2],[8,79,1.5],[9.5,76,0.5],[10,72,2],[12,74,1],[13,78,1],[14,81,2],[16,83,2],[18,79,1],[19,76,1],[20,74,1],[21,79,1],[22,83,2],[24,81,1.5],[25.5,79,0.5],[26,76,2],[28,78,1],[29,75,1],[30,71,2]],r:['X..xX..xX..xX.xx','X..xX..xxxxxX.X.'],k:'x..xx..xx..xx.xx'},
+ chefe:{bpm:170,ac:[[38,'m'],[38,'m'],[39,'M'],[38,'m'],[34,'M'],[36,'M'],[43,'m'],[45,'M']],
+  a:[[0,74,3],[3,75,1],[4,77,2],[6,74,2],[8,75,1.5],[9.5,77,0.5],[10,79,2],[12,77,1],[13,75,1],[14,74,2],[16,82,2],[18,77,1],[19,74,1],[20,79,1.5],[21.5,76,0.5],[22,72,2],[24,79,1],[25,82,1],[26,86,2],[28,85,2],[30,81,2]],
+  b:[[0,69,1],[1,74,1],[2,77,2],[4,81,3],[7,77,1],[8,79,2],[10,75,2],[12,77,1.5],[13.5,75,0.5],[14,74,2],[16,77,1],[17,82,1],[18,86,2],[20,84,2],[22,79,2],[24,82,1],[25,81,1],[26,79,2],[28,81,1],[29,85,1],[30,88,2]],r:['xxxxX.xxxxxxX.X.','xxxxX.xxX.X.X.X.'],k:'xxx.x.xxxxx.x.xx'}};
+let tema=null,ultT='';
+marcaBatalha=function(t0,vez,ch){
+ if(!vez||!tema){const l=ch?['chefe']:['aco','furia'].filter(n=>n!==ultT);ultT=l[(Math.random()*l.length)|0];tema=TEMAS[ultT];}
+ volP=ch?0.62:0.6;
+ const T=tema,q=60/T.bpm,s16=q/4,T0=k=>t0+k*q,B=ch&&dg.boss,raiva=!!B&&B.hp<B.hpM*0.5,sec=vez%4,queda=sec===3&&!raiva,mel=sec===1?T.a:sec===2?T.b:raiva?(sec?T.b:T.a):null;
+ // batida de entrada: já começa com tudo
+ if(!vez){nota('prato',60,t0,2,0.42,{rev:0.4});nota('tambor',52,t0,1,0.9,{rev:0.4});nota('trompa',T.ac[0][0]+12,t0,q*1.8,0.3,{at:0.02,re:0.3,rev:0.4,lp:2600});}
+ else if(!queda)nota('prato',60,t0,2,0.3,{rev:0.4,pan:-0.25});
+ for(let c=0;c<8;c++){const a=T.ac[c],r=a[0],te=a[1]==='m'?3:4,b=c*4,R_=T.r[c%4===3?1:0],meia=queda&&c<4;
+  for(let i=0;i<16;i++){const t=T0(b)+i*s16+h1()*0.004,x=R_[i],f=i%4===0?1:0.84;
+   if(meia){if(i===0){nota('guita',r,t,q*3.7,0.3,{at:0.006,re:0.12,pan:-0.4,rev:0.12});nota('guita',r,t+0.012,q*3.7,0.27,{at:0.006,re:0.12,pan:0.4,rev:0.12});}}
+   else if(x==='x'){nota('abafa',r,t,s16*0.95,0.44*f,{re:0.04,pan:-0.42,rev:0.05});if(i%2===0)nota('abafa',r,t+0.011,s16*0.95,0.38*f,{re:0.04,pan:0.42,rev:0.05});}
+   else if(x==='X'){let d=1;while(R_[i+d]==='.')d++;[-0.45,0.45].forEach((p,k)=>nota('guita',r,t+k*0.011,s16*d*0.92,0.34*f,{at:0.004,re:0.05,pan:p,rev:0.1}));}
+   if(i%2===0&&!meia)nota('baixo',r-(r>40?12:0),t,s16*1.8,0.27*f,{re:0.05,rev:0.02});
+   if(meia?i===0||i===10:raiva?i%2===0||T.k[i]==='x':T.k[i]==='x')nota('bumbo',60,t,0.4,i%4?0.38:0.52,{rev:0.03});
+   if(i%2===0&&!(meia&&i%4))nota('choca',i%4?63:60,t,0.1,i%4?0.22:0.34,{pan:0.28,rev:0.05});}
+  if(meia)nota('baixo',r-(r>40?12:0),T0(b),0.7,0.45,{rev:0.05});
+  (meia?[2]:[1,3]).forEach(k=>{nota('caixa',60,T0(b+k),0.33,0.85,{pan:0.05,rev:0.22});nota('tambor',67,T0(b+k),0.4,0.2,{rev:0.15});});
+  // virada de bateria no fim de cada frase
+  if(c%4===3)for(let i=0;i<8;i++)nota(i%4<2?'caixa':'tambor',70-i*2,T0(b+2)+i*s16,0.4,0.28+i*0.04,{pan:-0.4+i*0.11,rev:0.2});
+  if(c===4&&!queda)nota('prato',62,T0(b),2,0.2,{rev:0.4,pan:0.3});
+  // cordas nervosas e coro por trás
+  const L=[0,te,7,te,12,7,te,7];if(ch||queda||sec===2)for(let i=0;i<8;i++)nota('arco',r+24+L[i],T0(b+i*0.5),0.2,(i%2?0.12:0.18)*(queda?1.4:1),{pan:0.3,rev:0.18,lp:4200});
+  if(ch||queda){[12,12+te,19].forEach((n,i)=>nota('coro',r+12+n,T0(b),3.7*q,queda?0.13:0.1,{at:0.06,re:0.2,pan:(1-i)*0.45,rev:0.45,lp:3400}));}
+  if(ch||sec===0)[0,1.5,3].forEach(k=>{nota('trompa',r+12,T0(b+k),q*0.7,0.17,{at:0.02,re:0.1,pan:0.1,rev:0.3,lp:2300});nota('trompa',r+19,T0(b+k),q*0.7,0.12,{at:0.02,re:0.1,pan:-0.1,rev:0.3,lp:2300});});}
+ if(mel)mel.forEach(m=>{const t=T0(m[0]),d=m[2]*q*0.93;nota('solo',m[1],t,d,0.27,{at:0.008,re:0.1,pan:0.08,rev:0.3});nota('trompa',m[1]-12,t,d,0.24,{at:0.025,re:0.12,pan:-0.1,rev:0.35,lp:2800});if(vez>3||ch)nota('cordas',m[1]+(m[1]<80?12:0),t,d,0.07,{at:0.04,re:0.18,pan:-0.25,rev:0.4,lp:4600});});
+ return 32*q;};
+// ---------- entra na hora em que o inimigo parte para cima, sem esperar o primeiro golpe ----------
+const perigo=()=>{if(emTitulo||morto||pausado||cutscene.on||CV.on)return false;if(dg.on)return!!dg.arena&&!!COP.AR&&(COP.AR.f==='luta'||COP.AR.f==='conta');const P=(e,r)=>e.vivo&&Math.hypot(e.x-px,e.z-pz)<r;return bichosAt.some(e=>e.est==='caca'&&P(e,17))||goblins.some(g=>P(g,13));};
+{const a=musicaUpdate;musicaUpdate=()=>{if(SOM.c&&perigo())SOM.bat=Math.max(SOM.bat,2.6);a();};}
+})();
 // ================= JOGAR COM OS AMIGOS: sala particular, sem conta e sem servidor pago =================
 // Quem cria a sala é o "dono": os aparelhos dos amigos falam com o dele. Cada monstro é controlado pelo jogador mais perto dele.
 const COP={on:false,dono:false,id:0,cod:'',n:'',J:new Map(),l:'',ent:0,seq:0,fila:[],sp:false,rec:false,est:'',b0:null,conv:null,msgs:[],nid:0};
@@ -8153,7 +8206,7 @@ document.getElementById('mClasse').onclick=()=>abrirClasses();
 document.getElementById('bMenu').onclick=()=>{menuOpen?fecharMenu():abrirMenu();};
 if(!classe){classe='guerreiro';aplicaClasse(true);}abrirTitulo();iniciaRaca();iniciaVila();trocaReino(true);
 // ================= PROGRESSO NA NUVEM, VERSÃO E DONO DO JOGO =================
-const VERSAO=91,CHAVES=['kasi_save','kasi_raca','kasi_honra','kasi_vila','kasi_apar','kasi_roupas','kasi_guilda','kasi_portal','kasi_teclas','kasi_gfx','kasi_hora','kasi_quest','kasi_nov'],NUV={doc:null,pronto:false,bloq:false,sub:false,ult:'',t:0,dono:false,novo:0};
+const VERSAO=92,CHAVES=['kasi_save','kasi_raca','kasi_honra','kasi_vila','kasi_apar','kasi_roupas','kasi_guilda','kasi_portal','kasi_teclas','kasi_gfx','kasi_hora','kasi_quest','kasi_nov'],NUV={doc:null,pronto:false,bloq:false,sub:false,ult:'',t:0,dono:false,novo:0};
 const lsG=k=>{try{return localStorage.getItem(k);}catch(_){return null;}},lsS=(k,v)=>{try{localStorage.setItem(k,v);return true;}catch(_){return false;}};
 const semHora=o=>{const c=Object.assign({},o);delete c.kasi_hora;return JSON.stringify(c);};
 function pacote(){const o={};CHAVES.forEach(k=>{const v=lsG(k);if(v!==null)o[k]=v;});return o;}
