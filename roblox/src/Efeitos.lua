@@ -28,14 +28,14 @@ local function some(p: BasePart, t: number, alvo)
 	Debris:AddItem(p, t + 0.1)
 end
 local SONS = { corte = "rbxasset://sounds/swordslash.wav", pega = "rbxasset://sounds/swordlunge.wav", boom = "rbxasset://sounds/collide.wav", tiro = "rbxasset://sounds/swoosh.wav", bom = "rbxasset://sounds/electronicpingshort.wav", saca = "rbxasset://sounds/unsheath.wav" }
-Efeitos.ligado = true
+Efeitos.ligado, Efeitos.volume = true, 0.8
 function Efeitos.som(n: string, pos: Vector3?, vol: number?, tom: number?)
 	if not Efeitos.ligado or not SONS[n] then
 		return
 	end
 	local s = Instance.new("Sound")
 	s.SoundId = SONS[n]
-	s.Volume = vol or 0.5
+	s.Volume = (vol or 0.5) * Efeitos.volume * 1.25
 	s.PlaybackSpeed = (tom or 1) * (0.94 + math.random() * 0.12)
 	if pos then
 		local a = Instance.new("Attachment")

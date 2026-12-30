@@ -2,6 +2,8 @@
 local Players = game:GetService("Players")
 local Dados = require(script.Parent.Dados)
 local Mapa = require(script.Parent.Mapa)
+local E = require(script.Parent.Estilo)
+local hx = Dados.hx
 local U2, UO = UDim2.new, UDim2.fromOffset
 local J: any = {}
 local CREME = 0xf4ead0
@@ -9,70 +11,308 @@ local CREME = 0xf4ead0
 function J.monta(U: any)
 	local novo, quadro, texto, botao = U.novo, U.quadro, U.texto, U.botao
 	local meio = { TextXAlignment = Enum.TextXAlignment.Center }
-	local forte = { Font = Enum.Font.GothamBold }
-	local function rola(corpo, y: number?)
-		local r = novo("ScrollingFrame", corpo, { Position = UO(0, y or 0), Size = U2(1, 0, 1, -(y or 0)), BackgroundTransparency = 1, ScrollBarThickness = 4, CanvasSize = UO(0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y })
-		novo("UIListLayout", r, { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
-		local n = 0
-		return r, function(h, cor: number?)
-			n += 1
-			local q = quadro(r, UO(0, 0), U2(1, -8, 0, h), cor or 0x2a2432, 0, 10)
-			q.LayoutOrder = n
-			return q
-		end, function(t)
-			n += 1
-			local o = texto(r, t, UO(0, 0), U2(1, -8, 0, 24), 15, 0xffd890, forte)
-			o.LayoutOrder = n
+	local forte = E.forte
+	local rola = E.rola
+
+	-- ========== perfil: estatísticas, mochila e o personagem ==========
+	local FILTRO = "TODOS"
+	function J.perfil(corpo, jan)
+		local g = U.tela()
+		local baixo = g.Y < 480
+		local e0 = U.estado()
+		-- estatísticas
+		local A = E.anil(corpo, UO(0, 0), U2(0.3, -8, 1, 0))
+		texto(A, "ESTATÍSTICAS", UO(12, 6), U2(1, -110, 0, 24), baixo and 14 or 17, 0xe8c070, forte)
+		local tP = texto(A, "", U2(1, -104, 0, 6), UO(92, 24), 12, nil, { FontFace = E.SERB, TextXAlignment = Enum.TextXAlignment.Right })
+		local da = novo("Frame", A, { Position = UO(8, 34), Size = U2(1, -12, 1, -42), BackgroundTransparency = 1 })
+		local _, linA = rola(da, 0, 0x111731)
+		local R = Dados.RACAS[e0.raca]
+		local fr = linA(26, 0xc8661a)
+		fr.BackgroundTransparency = 0
+		texto(fr, R.ic .. " RAÇA: " .. E.alta(R.n), UO(0, 0), UDim2.fromScale(1, 1), 12, 0xffffff, { FontFace = E.SERB, TextXAlignment = Enum.TextXAlignment.Center })
+		local IC = { forca = "🥊", vida = "🛡️", mana = "⚡", poder = "✨", vel = "🗡️" }
+		local val = {}
+		for _, a in Dados.ATRIBUTOS do
+			local q = linA(baixo and 46 or 54)
+			q.BackgroundTransparency = 1
+			local c = quadro(q, UO(2, 4), UO(36, 36), 0x1a1020, 0, 18)
+			U.borda(c, 0xe08428, 2, 0)
+			texto(c, IC[a[1]], UO(0, 0), UDim2.fromScale(1, 1), 17, nil, meio)
+			texto(q, a[2], UO(46, 2), U2(1, -124, 0, 17), baixo and 11 or 13, 0xffffff, { FontFace = E.SERB, TextWrapped = false })
+			local v = texto(q, "", U2(1, -84, 0, 2), UO(46, 17), 12, 0xffffff, { FontFace = E.SERB, TextXAlignment = Enum.TextXAlignment.Right })
+			local b = quadro(q, UO(46, 21), U2(1, -84, 0, 6), 0x24305f, 0, 2)
+			local ch = quadro(b, UO(0, 0), UDim2.fromScale(0, 1), 0xe08428, 0, 2)
+			texto(q, a[3], UO(46, 29), U2(1, -84, 0, 15), 10, 0xb8bcd8, { TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+			local bt = botao(q, "+", U2(1, -32, 0, 6), UO(30, 30), 19, function()
+				U.pede("ponto", a[1])
+			end, 0x1f5a3e)
+			val[a[1]] = function(e)
+				local n = e.atr[a[1]]
+				v.Text = n .. "/30"
+				ch.Size = UDim2.fromScale(math.clamp(n / 30, 0, 1), 1)
+				bt.Visible = e.pontos > 0 and n < 30
+			end
+		end
+		local tT = texto(linA(40), "", UO(8, 0), U2(1, -16, 1, 0), 11, 0xb8bcd8)
+		-- mochila
+		local B = E.anil(corpo, UDim2.fromScale(0.3, 0), U2(0.44, -8, 1, 0))
+		local bf = {}
+		local desenha
+		for i, n in { "TODOS", "ARMAS", "ROUPAS", "MATERIAIS" } do
+			local b = botao(B, n, U2((i - 1) / 4, 6, 0, 6), U2(1 / 4, -8, 0, 26), baixo and 10 or 12, function()
+				FILTRO = n
+				desenha()
+			end)
+			b.TextWrapped = false
+			bf[n] = b
+		end
+		local hS, hD = baixo and 58 or 84, baixo and 60 or 78
+		local gr = novo("ScrollingFrame", B, { Position = UO(8, 38), Size = U2(1, -12, 1, -46 - hS - hD), BackgroundTransparency = 1, ScrollBarThickness = 4, ScrollBarImageColor3 = hx(E.OURO), CanvasSize = UO(0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y })
+		novo("UIGridLayout", gr, { CellSize = U2(0.2, -7, 0, baixo and 50 or 70), CellPadding = UO(5, 5), SortOrder = Enum.SortOrder.LayoutOrder })
+		-- lugares do equipamento
+		local eq = {}
+		for i, q in { { "ARMA", "ARMAS" }, { "MÃO SEC.", nil }, { "ARMADURA", "forja" }, { "ROUPA", "ROUPAS" } } do
+			local b = botao(B, "", U2((i - 1) / 4, 10, 1, -hS - hD), U2(1 / 4, -16, 0, hS - 20), baixo and 18 or 26, function()
+				if q[2] == "forja" then
+					U.abre("armadura")
+				elseif q[2] then
+					FILTRO = q[2]
+					desenha()
+				else
+					U.acao("trocaMao")
+				end
+			end, 0x1a2348)
+			b:FindFirstChildOfClass("UIStroke").Color = hx(0xe08428)
+			texto(B, q[1], U2((i - 1) / 4, 0, 1, -hD - 19), U2(1 / 4, 0, 0, 14), 10, 0xffffff, { FontFace = E.SERB, TextXAlignment = Enum.TextXAlignment.Center })
+			eq[i] = b
+		end
+		local pe = quadro(B, U2(0, 8, 1, -hD + 2), U2(1, -16, 0, hD - 10), 0x0c1024, 0.1, 5)
+		local tN = texto(pe, "", UO(10, 3), U2(1, -130, 0, 18), 13, 0xffe2a0, forte)
+		local tD = texto(pe, "", UO(10, 21), U2(1, -130, 1, -22), 11, 0xd0d4e8, { TextYAlignment = Enum.TextYAlignment.Top })
+		local sel: any = { t = "arma", id = e0.arma }
+		local faz = botao(pe, "", U2(1, -116, 0.5, -18), UO(108, 36), 12, function()
+			if sel.t == "mat" then
+				return
+			end
+			local ok, msg = U.pede(sel.t, sel.id)
+			if msg then
+				U.avisa(msg)
+			end
+			if ok then
+				desenha()
+			end
+		end)
+		-- o personagem, ao vivo, à direita
+		local vit = U.vitrine(corpo, U2(0.74, 0, 0, 0), U2(0.26, 0, 1, 0))
+		vit.v.BackgroundTransparency = 1
+		jan.vit = vit
+		local cl = Dados.CLASSES[e0.classe]
+		local cs = quadro(corpo, U2(0.87, -58, 0, 4), UO(116, 26), 0x2c3c80, 0, 3)
+		U.borda(cs, 0x8a9ae0, 1, 0.2)
+		texto(cs, E.alta(cl.n), UO(0, 0), UDim2.fromScale(1, 1), 13, 0xffffff, { FontFace = E.SERB, TextXAlignment = Enum.TextXAlignment.Center })
+		texto(corpo, Players.LocalPlayer.DisplayName, U2(0.74, 0, 0, 32), U2(0.26, 0, 0, 24), 17, 0xffffff, { FontFace = E.SERB, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, TextTruncate = Enum.TextTruncate.AtEnd })
+		local tL = texto(corpo, "", U2(0.74, 0, 0, 56), U2(0.26, 0, 0, 18), 12, 0xffffff, { TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4 })
+		botao(corpo, "✂️ Mudar visual", U2(0.87, -70, 1, -40), UO(140, 34), 13, function()
+			U.abre("perso")
+		end, 0x2a1d3e)
+		local function preco(it)
+			return math.floor(it.o * ((it.nv == 2 and U.estado().raca == "anao") and 0.5 or 1))
+		end
+		local visto = ""
+		function desenha()
+			local e = U.estado()
+			gr.CanvasPosition = Vector2.new()
+			for _, o in gr:GetChildren() do
+				if o:IsA("TextButton") then
+					o:Destroy()
+				end
+			end
+			for n, b in bf do
+				b.BackgroundColor3 = hx(n == FILTRO and 0xd9781a or 0x1a2348)
+			end
+			local L = {}
+			local todos = FILTRO == "TODOS"
+			if todos or FILTRO == "ARMAS" then
+				for _, id in Dados.ORDEM_ARMAS do
+					local a = Dados.ARMAS[id]
+					local meu = e.armas[id] or a.o == 0
+					if meu or not todos then
+						table.insert(L, { t = "arma", id = id, n = a.n, ic = a.ic, o = a.o, nv = a.nv, meu = meu, uso = e.arma == id, d = a.x .. (a.F and " Golpe carregado: " .. a.F .. "." or "") .. " Força " .. string.format("%.1f", a.f):gsub("%.", ",") .. "." })
+					end
+				end
+				for id, a in Dados.ARMAS do
+					if e.armas[id] and not table.find(Dados.ORDEM_ARMAS, id) then
+						table.insert(L, { t = "arma", id = id, n = a.n, ic = a.ic or "⚒️", o = 0, meu = true, uso = e.arma == id, d = "Forjada pelos anões. Força " .. string.format("%.1f", a.f):gsub("%.", ",") .. "." })
+					end
+				end
+			end
+			if todos or FILTRO == "ROUPAS" then
+				for _, r in Dados.ROUPAS do
+					local meu = e.roupas[r[1]] or r[3] == 0
+					if meu or not todos then
+						table.insert(L, { t = "roupa", id = r[1], n = r[2], ic = "👕", o = r[3], meu = meu, uso = e.roupa == r[1], d = r[4] })
+					end
+				end
+			end
+			if todos or FILTRO == "MATERIAIS" then
+				for _, k in Dados.ORDEM_MAT do
+					if not todos or (e.mats[k] or 0) > 0 then
+						table.insert(L, { t = "mat", id = k, n = Dados.MAT[k][2], ic = Dados.MAT[k][1], q = e.mats[k] or 0, meu = true, d = "O ferreiro usa para forjar armaduras e espadas." })
+					end
+				end
+				for i, q in Dados.PEDIDOS do
+					if (e.mats[q.m] or 0) > 0 then
+						table.insert(L, { t = "mat", id = q.m, n = q.n, ic = q.ic, q = e.mats[q.m], meu = true, d = q.compra .. " compra, em " .. Dados.REINOS[i].n .. "." })
+					end
+				end
+			end
+			local achou = nil
+			for i, it in L do
+				local on = it.t == sel.t and it.id == sel.id
+				if on then
+					achou = it
+				end
+				local b = botao(gr, it.ic, UO(0, 0), UO(0, 0), baixo and 20 or 26, function()
+					sel = it
+					desenha()
+				end, it.uso and 0x2c5a48 or it.meu and 0x1a2348 or 0x10142a)
+				b.LayoutOrder = i
+				b.Name = it.n
+				b.TextTransparency = it.meu and 0 or 0.45
+				local bo = b:FindFirstChildOfClass("UIStroke")
+				bo.Color, bo.Thickness, bo.Transparency = hx(on and 0xffd060 or 0x3a4a8a), on and 2.5 or 1, 0
+				texto(b, it.q and "x" .. it.q or it.meu and (it.uso and "✓" or "") or "🪙" .. preco(it), U2(0, 3, 1, -15), U2(1, -6, 0, 14), 10, it.meu and 0xffffff or 0xffd860, { FontFace = E.SERB, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+			end
+			if #L < 20 then
+				for i = #L + 1, 20 do
+					local b = botao(gr, "", UO(0, 0), UO(0, 0), 10, nil, 0x141b3c)
+					b.LayoutOrder = i
+					b.Active = false
+					b:FindFirstChildOfClass("UIStroke").Color = hx(0x3a4a8a)
+				end
+			end
+			local it = achou or L[1]
+			if it then
+				tN.Text, tD.Text = it.n, it.d
+				faz.Visible = it.t ~= "mat"
+				if faz.Visible then
+					sel = it
+					faz.Text = it.uso and "Em uso" or it.meu and "Usar" or "Comprar 🪙" .. preco(it)
+					faz.BackgroundColor3 = hx(it.uso and 0x1f5a3e or it.meu and 0xd9781a or e.moedas >= preco(it) and 0xb8600f or 0x5a2a28)
+				end
+			end
+			local a = Dados.ARMAS[e.arma]
+			eq[1].Text = a and a.ic or "⚔️"
+			eq[2].Text = e.escudo and "🛡️" or ""
+			local n = 0
+			for _ in e.uso do
+				n += 1
+			end
+			eq[3].Text = n > 0 and "🪖 " .. n .. "/5" or "🔨"
+			eq[4].Text = "👕"
+			local ro = sel.t == "roupa" and sel.id or e.roupa
+			local ar = sel.t == "arma" and sel.id or e.arma
+			local ch = ro .. ar .. e.cabelo .. e.corte .. e.raca
+			if ch ~= visto then
+				visto = ch
+				vit.mostra({ raca = e.raca, roupa = ro, arma = ar, cabelo = e.cabelo, corte = e.corte })
+			end
+		end
+		local antes = ""
+		function jan.atualiza()
+			local e = U.estado()
+			tP.Text = e.pontos .. (e.pontos == 1 and " ponto" or " pontos")
+			for _, f in val do
+				f(e)
+			end
+			tT.Text = "Maestria " .. e.maestria .. " · treino " .. math.floor(e.xp) .. "/" .. e.falta .. ". Cada estatística vai até 30."
+			tL.Text = "🪙 " .. e.moedas .. " · 🎖️ " .. e.honra .. " · 🔷 " .. math.floor(e.manaMax or 0)
+			local n = 0
+			for _ in e.armas do
+				n += 1
+			end
+			for _ in e.roupas do
+				n += 1
+			end
+			for _, v in e.mats do
+				n += v
+			end
+			local ch = n .. e.arma .. e.roupa .. tostring(e.escudo) .. e.moedas
+			if ch ~= antes then
+				antes = ch
+				desenha()
+			end
 		end
 	end
 
-	-- ========== técnicas e caminhos ==========
-	function J.tecnicas(corpo, jan)
-		local _, linha, tit = rola(corpo)
+	-- ========== árvore de habilidades ==========
+	function J.tecnicas(corpo, jan, sub)
 		local e = U.estado()
-		tit("Suas técnicas")
+		sub = sub or "tec"
+		for i, q in { { "tec", "🥋 Técnicas" }, { "raca", Dados.RACAS[e.raca].ic .. " " .. Dados.RACAS[e.raca].n }, { "cam", "🧭 Caminhos" } } do
+			local on = q[1] == sub
+			E.torto(corpo, q[2], UO(6 + (i - 1) * 144, 0), 138, 30, 13, function()
+				U.abre("tecnicas", nil, nil, q[1])
+			end, on and 0xd8403a or 0x24305f, on and 0xa8242a or 0x161e40, on and 0xff9a8a or 0x4a5a9a)
+		end
+		local d = novo("Frame", corpo, { AnchorPoint = Vector2.new(0.5, 0), Position = U2(0.5, 0, 0, 38), Size = U2(1, 0, 1, -38), BackgroundTransparency = 1 })
+		novo("UISizeConstraint", d, { MaxSize = Vector2.new(980, 2000) })
+		local C = Dados.CLASSES[e.classe]
+		local cab = sub == "raca" and Dados.RACAS[e.raca] or C
+		texto(d, cab.ic .. " " .. cab.n, UO(4, 0), U2(1, -8, 0, 24), 19, 0xffffff, forte)
+		texto(d, sub == "cam" and (e.maestria < Dados.ESPEC_MAESTRIA and "Os caminhos abrem na Maestria " .. Dados.ESPEC_MAESTRIA .. "." or e.esp and "Trocar de caminho custa " .. Dados.ESPEC_TROCA .. " moedas." or "Escolha o seu caminho.") or cab.d, UO(4, 24), U2(1, -8, 0, 18), 12, 0xe8dcd8, { TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+		local r = novo("ScrollingFrame", d, { Position = UO(0, 48), Size = U2(1, 0, 1, -48), BackgroundTransparency = 1, ScrollBarThickness = 4, ScrollBarImageColor3 = hx(E.OURO), CanvasSize = UO(0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y })
+		local col = U.tela().X < 720 and 2 or 3
+		novo("UIGridLayout", r, { CellSize = U2(1 / col, -8, 0, 96), CellPadding = UO(7, 7), SortOrder = Enum.SortOrder.LayoutOrder })
+		local n = 0
+		local function carta(ic, nome, desc, pe, cor, viva)
+			n += 1
+			local q = quadro(r, UO(0, 0), UO(0, 0), viva and 0x1a1426 or 0x120e1a, 0.1, 6)
+			q.LayoutOrder = n
+			U.borda(q, viva and 0xc8504a or 0x6a4040, 1, viva and 0.1 or 0.4)
+			local i = texto(q, ic, UO(6, 6), UO(40, 40), 25, nil, meio)
+			i.TextTransparency = viva and 0 or 0.4
+			texto(q, nome, UO(52, 7), U2(1, -58, 0, 18), 14, 0xffffff, { FontFace = E.SERB, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+			texto(q, desc, UO(52, 26), U2(1, -58, 0, 46), 11, 0xc8c0cc, { TextYAlignment = Enum.TextYAlignment.Top })
+			local p = texto(q, pe, UO(52, 74), U2(1, -58, 0, 16), 11, cor, forte)
+			return p, q
+		end
 		local dom = {}
-		for i, id in Dados.tecnicas(e.classe, e.esp) do
-			local h = Dados.HAB[id]
-			local q = linha(52)
-			texto(q, h.ic, UO(4, 0), UO(44, 52), 24, CREME, meio)
-			texto(q, h.n .. (U.pc and "   [" .. U.TEC[i] .. "]" or ""), UO(52, 5), U2(1, -150, 0, 18), 14, 0xffe2a0, forte)
-			texto(q, h.d or "", UO(52, 22), U2(1, -150, 0, 28), 11, 0xd8ccd8, { TextYAlignment = Enum.TextYAlignment.Top })
-			dom[id] = texto(q, "", U2(1, -96, 0, 0), UO(88, 52), 11, 0x9ad8ff, { TextXAlignment = Enum.TextXAlignment.Right })
-		end
-		tit("Poderes da raça")
-		for i, id in Dados.HAB_RACA[e.raca] do
-			local h = Dados.HAB[id]
-			local q = linha(48)
-			texto(q, h.ic, UO(4, 0), UO(44, 48), 24, CREME, meio)
-			texto(q, h.n .. (U.pc and "   [" .. (i == 1 and "Z" or "X") .. "]" or ""), UO(52, 5), U2(1, -60, 0, 18), 14, 0xffe2a0, forte)
-			texto(q, h.d or "", UO(52, 22), U2(1, -60, 0, 24), 11, 0xd8ccd8, { TextYAlignment = Enum.TextYAlignment.Top })
-		end
-		local mx = Dados.MAXIMA[e.raca]
-		local qm = linha(48, 0x3a2a18)
-		texto(qm, mx.ic, UO(4, 0), UO(44, 48), 24, CREME, meio)
-		texto(qm, mx.n .. (U.pc and "   [O]" or "") .. (e.maestria < Dados.MAX_MAESTRIA and "   🔒 Maestria " .. Dados.MAX_MAESTRIA or ""), UO(52, 5), U2(1, -60, 0, 18), 14, 0xffc860, forte)
-		texto(qm, mx.d, UO(52, 22), U2(1, -60, 0, 24), 11, 0xe8dcc8, { TextYAlignment = Enum.TextYAlignment.Top })
-		tit(e.maestria < Dados.ESPEC_MAESTRIA and "Caminhos: abrem na Maestria " .. Dados.ESPEC_MAESTRIA or e.esp and "Caminhos: trocar custa " .. Dados.ESPEC_TROCA .. " moedas" or "Escolha o seu caminho")
-		for _, s in Dados.ESPEC[e.classe] do
-			local q = linha(58, e.esp == s.id and 0x35502f or nil)
-			texto(q, s.ic, UO(4, 0), UO(44, 58), 26, CREME, meio)
-			local L = {}
-			for _, h in s.hab do
-				table.insert(L, Dados.HAB[h].ic .. " " .. Dados.HAB[h].n)
+		if sub == "tec" then
+			for i, id in Dados.tecnicas(e.classe, e.esp) do
+				local h = Dados.HAB[id]
+				local p = carta(h.ic, h.n, h.d or "", "", 0xf0b850, true)
+				dom[id] = { p, U.pc and "Tecla " .. U.TEC[i] .. " · " or "" }
 			end
-			texto(q, s.n, UO(52, 4), U2(1, -160, 0, 18), 15, 0xffe2a0, forte)
-			texto(q, s.b .. ".\n" .. table.concat(L, "  "), UO(52, 22), U2(1, -160, 0, 32), 11, 0xd8ccd8, { TextYAlignment = Enum.TextYAlignment.Top })
-			botao(q, e.esp == s.id and "Atual" or "Seguir", U2(1, -98, 0, 11), UO(90, 36), 13, function()
-				if U.estado().esp ~= s.id and U.pede("espec", s.id) then
-					U.abre("tecnicas")
+			texto(r, "🥋 Use a técnica para treinar. Lutando, o domínio cresce.", UO(0, 0), UO(0, 0), 12, 0xe8dcd8, { LayoutOrder = 99 })
+		elseif sub == "raca" then
+			for i, id in Dados.HAB_RACA[e.raca] do
+				local h = Dados.HAB[id]
+				carta(h.ic, h.n, h.d or "", U.pc and "Tecla " .. (i == 1 and "Z" or "X") or "Poder da raça", 0xf0b850, true)
+			end
+			local mx = Dados.MAXIMA[e.raca]
+			local pode = e.maestria >= Dados.MAX_MAESTRIA
+			carta(mx.ic, mx.n, mx.d, pode and (U.pc and "Tecla O" or "Habilidade máxima") or "🔒 Maestria " .. Dados.MAX_MAESTRIA, 0xffcf60, pode)
+		else
+			for _, s in Dados.ESPEC[e.classe] do
+				local L = {}
+				for _, h in s.hab do
+					table.insert(L, Dados.HAB[h].ic .. " " .. Dados.HAB[h].n)
 				end
-			end, e.maestria >= Dados.ESPEC_MAESTRIA and 0x9a6a1e or 0x4a4048)
+				local pode = e.maestria >= Dados.ESPEC_MAESTRIA
+				local p, q = carta(s.ic, s.n, s.b .. ". " .. table.concat(L, ", "), "", 0xffcf60, pode)
+				p:Destroy()
+				botao(q, e.esp == s.id and "Atual" or pode and "Seguir" or "🔒", U2(1, -92, 1, -29), UO(84, 24), 12, function()
+					if U.estado().esp ~= s.id and U.pede("espec", s.id) then
+						U.abre("tecnicas", nil, nil, "cam")
+					end
+				end, e.esp == s.id and 0x1f5a3e or pode and 0xd9781a or 0x4a4038)
+			end
 		end
 		function jan.atualiza()
 			local v = U.estado()
-			for id, t in dom do
-				t.Text = "Domínio\n" .. math.floor(v.dom[id] or 0) .. "%"
+			for id, q in dom do
+				q[1].Text = q[2] .. "Domínio " .. math.floor(v.dom[id] or 0) .. "%"
 			end
 		end
 	end
@@ -100,15 +340,15 @@ function J.monta(U: any)
 				local d = texto(q, "", UO(48, 22), U2(1, -250, 0, 18), 11, 0xc8bcc8)
 				local b1 = botao(q, "", U2(1, -196, 0, 5), UO(104, 34), 11, function()
 					U.pede("peca", i, m)
-				end, 0x9a6a1e)
+				end, 0xb8600f)
 				local b2 = botao(q, "🔨 Consertar", U2(1, -88, 0, 5), UO(82, 34), 11, function()
 					U.pede("peca", i, m, "conserta")
-				end, 0x3a5a7a)
+				end, 0x24305f)
 				table.insert(L, function(e)
 					local v = e.pecas[t[1] .. m]
 					d.Text = "Defesa +" .. mt.def[i] .. "%" .. (v and (v > 0 and "   Resistência " .. v .. "/" .. mt.d or "   💥 Quebrada") or "")
 					b1.Text = not v and "Forjar\n" .. custo(mt.c[i], mt.o[i]) or e.uso[t[1]] == m and "Tirar" or "Vestir"
-					b1.BackgroundColor3 = Dados.hx(not v and 0x9a6a1e or e.uso[t[1]] == m and 0x35502f or 0x3a5a7a)
+					b1.BackgroundColor3 = Dados.hx(not v and 0xb8600f or e.uso[t[1]] == m and 0x1f5a3e or 0x24305f)
 					b2.Visible = v ~= nil and v < mt.d
 				end)
 			end
@@ -122,10 +362,10 @@ function J.monta(U: any)
 			local d = texto(q, "", UO(48, 22), U2(1, -250, 0, 18), 11, 0xc8bcc8)
 			local b1 = botao(q, "", U2(1, -196, 0, 5), UO(104, 34), 11, function()
 				U.pede("arma", id)
-			end, 0x9a6a1e)
+			end, 0xb8600f)
 			local b2 = botao(q, "🔨 Consertar", U2(1, -88, 0, 5), UO(82, 34), 11, function()
 				U.pede("afia", id)
-			end, 0x3a5a7a)
+			end, 0x24305f)
 			table.insert(L, function(e)
 				local tem, g = e.armas[id], e.gasta[id] or 0
 				d.Text = "Força " .. string.format("%.1f", a.f):gsub("%.", ",") .. (tem and (g < a.dur and "   Resistência " .. a.dur - g .. "/" .. a.dur or "   💥 Quebrada") or "")
@@ -206,30 +446,65 @@ function J.monta(U: any)
 			local d = disco(Mapa.lugar(i).Position, nomes and 60 or 90, r.cor, 3)
 			U.borda(d, 0x1a1410, 1.5, 0.1)
 			if nomes then
-				texto(pai, r.ic .. "\n" .. r.n, px(Mapa.lugar(i).Position) - UO(45, 17), UO(90, 34), 11, 0xffffff, { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6, TextStrokeTransparency = 0.2, Font = Enum.Font.GothamBold })
+				texto(pai, r.ic .. "\n" .. r.n, px(Mapa.lugar(i).Position) - UO(45, 17), UO(90, 34), 11, 0xffffff, { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6, TextStrokeTransparency = 0.2, FontFace = E.SERB })
 			end
 		end
 		if nomes then
-			texto(pai, "Região Central", px(Vector3.zero) + UO(-52, 12), UO(90, 16), 10, 0xe8d8ff, { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6, TextStrokeTransparency = 0.2, Font = Enum.Font.GothamBold })
+			texto(pai, "Região Central", px(Vector3.zero) + UO(-52, 12), UO(90, 16), 10, 0xe8d8ff, { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6, TextStrokeTransparency = 0.2, FontFace = E.SERB })
 		end
 		return px, k
 	end
-	function J.mapa(corpo, jan)
+	function J.mapa(corpo, jan, zoom)
 		local g = U.tela()
-		local t = math.floor(math.max(200, math.min((math.min(560, g.Y - 16) - 58) / J.ALTO, (math.min(860, g.X - 20) - 20) * 0.62)))
-		local f = quadro(corpo, UO(0, 0), UO(t, math.floor(t * J.ALTO)), 0x2a6a80, 0, 12)
+		local baixo = g.Y < 480
+		local alt = math.min(620, g.Y - (baixo and 56 or 76))
+		local t = math.floor(math.max(180, math.min((alt - 50) / J.ALTO, (math.min(1040, g.X - 16) - 60) * 0.7)))
+		local lar = math.min(g.X - 16, t + 40 + (baixo and 200 or 230))
+		local p = E.painel(corpo, UDim2.fromScale(0.5, 0), UO(lar, alt), "MAPA DOS NOVE REINOS")
+		p.AnchorPoint = Vector2.new(0.5, 0)
+		botao(p, "Mapa geral", U2(1, -132, 0, 6), UO(120, 26), 12, function()
+			U.abre("mapa")
+		end, zoom and 0x24305f or 0xd9781a)
+		local f = quadro(p, UO(14, 40), UO(t, math.floor(t * J.ALTO)), 0x2a6a80, 0, 6)
 		f.ClipsDescendants = true
-		local px = J.mundo(f, t, true)
+		local px
+		if zoom then
+			local mu = novo("Frame", f, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+			local pz = J.mundo(mu, t * 6, false)
+			local c = pz(Mapa.lugar(zoom).Position)
+			local o = UO(math.floor(t / 2) - c.X.Offset, math.floor(t * J.ALTO / 2) - c.Y.Offset)
+			mu.Position = o
+			px = function(v)
+				return pz(v) + o
+			end
+		else
+			px = J.mundo(f, t, true)
+		end
 		local pt = {}
-		local function ponto(n, p, txt, c)
+		local function ponto(n, q, txt, c)
 			local o = pt[n]
 			if not o then
-				o = texto(f, "", UO(0, 0), UO(90, 26), 11, c, { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 9, TextStrokeTransparency = 0, Font = Enum.Font.GothamBold, AnchorPoint = Vector2.new(0.5, 0.5) })
+				o = texto(f, "", UO(0, 0), UO(110, 26), 11, c, { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 9, TextStrokeTransparency = 0, FontFace = E.SERB, AnchorPoint = Vector2.new(0.5, 0.5) })
 				pt[n] = o
 			end
 			o.Text = txt
-			o.Position = px(p)
+			o.Position = px(q)
 			return o
+		end
+		if zoom then
+			ponto("arena", Mapa.loc(zoom, "arena"), "👑 Arena do chefe", 0xffb080)
+			ponto("portal", Mapa.loc(zoom, "portal"), "🌀 Portal", 0xd8b8ff)
+			if zoom < 10 then
+				ponto("tor", Mapa.TORRE(zoom).Position, "🗼 Torre", 0xffe08a)
+			end
+			for n, v in Mapa.L[zoom].npc do
+				if n == "chefe" or n == "ferreiro" or n == "costureira" or n == "cavalos" then
+					ponto(n, Mapa.ponto(zoom, v), ({ chefe = "🏠 Chefe da Aldeia", ferreiro = "🔨 Ferreiro", costureira = "🧵 Ateliê", cavalos = "🐴 Estábulo" })[n], 0xffffff)
+				end
+			end
+			for i, v in Mapa.L[zoom].campos or {} do
+				ponto("campo" .. i, Mapa.ponto(zoom, v), "⚔️", 0xff8a7a)
+			end
 		end
 		local e = U.estado()
 		for k in Dados.TORRES do
@@ -237,32 +512,16 @@ function J.monta(U: any)
 				ponto("torre" .. k, Mapa.TORRE(k).Position, "🌟", 0xffe08a)
 			end
 		end
-		local dir = novo("Frame", corpo, { Position = UO(t + 10, 0), Size = U2(1, -t - 10, 1, 0), BackgroundTransparency = 1 })
+		local dir = novo("Frame", p, { Position = UO(t + 26, 40), Size = U2(1, -t - 38, 1, -50), BackgroundTransparency = 1 })
 		local _, linha, tit = rola(dir)
-		tit("Amigos no servidor")
-		local n = 0
-		for _, pl in Players:GetPlayers() do
-			if pl ~= Players.LocalPlayer then
-				n += 1
-				local q = linha(40)
-				texto(q, pl.DisplayName, UO(10, 0), U2(1, -110, 1, 0), 13, CREME, forte)
-				botao(q, "Ir junto", U2(1, -96, 0, 5), UO(88, 30), 12, function()
-					if U.pede("junto", pl.Name) then
-						U.fecha()
-					end
-				end, 0x3a5a7a)
-			end
+		tit("Reinos")
+		for i, q in Dados.REINOS do
+			local b = botao(linha(30), q.ic .. " " .. q.n, UO(0, 0), U2(1, 0, 1, 0), 13, function()
+				U.abre("mapa", nil, nil, i)
+			end, i == zoom and 0xd9781a or 0x4e3214)
+			b.TextTruncate = Enum.TextTruncate.AtEnd
 		end
-		if n == 0 then
-			texto(linha(44), "Ninguém ainda. Chame os amigos para o mesmo servidor!", UO(10, 0), U2(1, -20, 1, 0), 12, 0xc8bcc8)
-		end
-		tit("Torres")
-		for k = 1, 9 do
-			local tt = Dados.TORRES[k]
-			local v = e.torres["t" .. k] or 0
-			texto(linha(30), (v >= 15 and "🌟 " or "🗼 ") .. tt.n .. ": " .. v .. "/15", UO(10, 0), U2(1, -20, 1, 0), 12, v >= 15 and 0xffe08a or CREME)
-		end
-		texto(linha(30), "🌀 Portal das Dez Fases: " .. e.fases .. "/10", UO(10, 0), U2(1, -20, 1, 0), 12, CREME)
+		texto(linha(40), "▲ você · ◆ missão · ● amigos · 🗼 torre", UO(6, 0), U2(1, -12, 1, 0), 11, 0xd8c8a8)
 		function jan.passo()
 			local r, d = U.raiz(), U.destino()
 			if r then
@@ -289,11 +548,18 @@ function J.monta(U: any)
 		{ "W A S D", "Andar" }, { "Espaço", "Pular" }, { "Shift", "Toque rápido: travar a mira. Segurar: correr" }, { "Botão esquerdo ou J", "Atacar (segure para continuar)" },
 		{ "Botão direito ou K", "Com escudo: defender. Sem escudo: segure e solte o golpe forte" }, { "1 a 9 ou roda do mouse", "Trocar de arma" }, { "Ctrl + roda", "Aproximar e afastar" },
 		{ "R Y U V B N M L", "Técnicas" }, { "Z X", "Poderes da raça" }, { "O", "Habilidade máxima da raça" }, { "F", "Pegar ou guardar o escudo" }, { "G", "Falar, entrar e usar" }, { "H", "Montar e desmontar" },
-		{ "E", "Inventário" }, { "P", "Atributos" }, { "T", "Técnicas" }, { "Tab", "Mapa" }, { "I", "Ir junto do amigo" }, { "Q e C", "Girar a câmera" }, { "Alt esquerdo", "Esquivar" }, { "' (tecla do acento)", "Agachar" }, { "Enter", "Continuar a conversa" }, { "Backspace", "Sair do portal ou da torre" }, { "F1", "Ajuda" },
+		{ "0", "Menu de pausa" }, { "E ou P", "Perfil: atributos, armas e roupas" }, { "T", "Árvore de habilidades" }, { "Tab", "Mapa" }, { "I", "Ir junto do amigo" }, { "Q e C", "Girar a câmera" }, { "Alt esquerdo", "Esquivar" }, { "' (tecla do acento)", "Agachar" }, { "Enter", "Continuar a conversa" }, { "Backspace", "Sair do portal ou da torre" }, { "F1", "Guia" }, { "F2", "Tela limpa, para fotos" },
 	}
 	local CONTROLE = { { "Analógico esquerdo", "Andar. Apertar: correr" }, { "Analógico direito", "Olhar. Apertar: travar a mira" }, { "A", "Pular" }, { "X ou RT", "Atacar" }, { "LT", "Defender ou golpe forte" }, { "B", "Falar" }, { "Y", "Próxima arma" }, { "LB + A B X Y", "Técnicas 1 a 4" }, { "RB + A B X Y", "Técnicas 5 a 8" }, { "Setas ↑ → ↓", "Poderes da raça e a máxima" }, { "Seta ←", "Cavalo" }, { "Select", "Mapa" } }
-	local TOQUE = { { "⚔️", "Atacar. Segure para continuar" }, { "🛡️", "Com escudo: defender. Sem escudo: segure e solte o golpe forte" }, { "💨", "Esquivar" }, { "🏃", "Correr" }, { "🎯", "Travar a mira no inimigo" }, { "🐴", "Montar e desmontar" }, { "🧎", "Agachar: os monstros enxergam menos" }, { "🔄", "Próxima arma" }, { "✋", "Pegar ou guardar o escudo" }, { "🎒", "Inventário" }, { "🗺️", "Mapa e amigos" }, { "🏠", "Voltar para casa" } }
-	function J.ajuda(corpo, jan)
+	local TOQUE = { { "⚔️", "Atacar. Segure para continuar" }, { "🛡️", "Com escudo: defender. Sem escudo: segure e solte o golpe forte" }, { "💨", "Esquivar" }, { "🏃", "Correr" }, { "🎯", "Travar a mira no inimigo" }, { "🐴", "Montar e desmontar" }, { "🧎", "Agachar: os monstros enxergam menos" }, { "🔄", "Próxima arma" }, { "✋", "Pegar ou guardar o escudo" }, { "🗺️", "Mapa" }, { "🌳", "Árvore de habilidades" }, { "🎒", "Perfil: atributos, armas e roupas" }, { "☰", "Pausa, amigos, missões e voltar para casa" } }
+	function J.comandos()
+		return U.pc and TECLAS or TOQUE
+	end
+	function J.ajuda(corpo0, jan)
+		local p = E.painel(corpo0, UDim2.fromScale(0.5, 0), UDim2.fromScale(1, 1), "GUIA")
+		p.AnchorPoint = Vector2.new(0.5, 0)
+		novo("UISizeConstraint", p, { MaxSize = Vector2.new(780, 2000) })
+		local corpo = novo("Frame", p, { Position = UO(14, 36), Size = U2(1, -20, 1, -44), BackgroundTransparency = 1 })
 		local _, linha, tit = rola(corpo)
 		local function lista(L)
 			for _, a in L do
@@ -330,25 +596,25 @@ function J.monta(U: any)
 				if ab and U.pede("entra", k, i) then
 					U.fecha()
 				end
-			end, i <= feito and 0x35502f or ab and 0x9a6a1e or 0x241f2a)
+			end, i <= feito and 0x1f5a3e or ab and 0xb8600f or 0x3a2510)
 			b.LayoutOrder = i
 		end
 		jan.atualiza = function() end
 	end
 	function J.venceu(corpo, jan, L)
-		texto(corpo, "Vitória!", U2(0, 0, 0.14, 0), U2(1, 0, 0, 44), 36, 0xffe08a, { TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.Merriweather })
-		texto(corpo, "+" .. L[3] .. " moedas", U2(0, 0, 0.14, 50), U2(1, 0, 0, 26), 18, 0xffd860, { TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold })
+		texto(corpo, "Vitória!", U2(0, 0, 0.14, 0), U2(1, 0, 0, 44), 36, 0xffe08a, { TextXAlignment = Enum.TextXAlignment.Center, FontFace = E.SERB })
+		texto(corpo, "+" .. L[3] .. " moedas", U2(0, 0, 0.14, 50), U2(1, 0, 0, 26), 18, 0xffd860, { TextXAlignment = Enum.TextXAlignment.Center, FontFace = E.SERB })
 		if L[4] == 1 then
 			botao(corpo, L[1] == 0 and "Próxima fase" or "Próximo andar", U2(0.5, -200, 0.62, 0), UO(190, 48), 16, function()
 				if U.pede("entra", L[1], L[2] + 1) then
 					U.fecha()
 				end
-			end, 0x9a6a1e)
+			end, 0xb8600f)
 		end
 		botao(corpo, "Sair", U2(0.5, L[4] == 1 and 10 or -95, 0.62, 0), UO(190, 48), 16, function()
 			U.pede("saiSala")
 			U.fecha()
-		end, 0x3a5a7a)
+		end, 0x24305f)
 		jan.atualiza = function() end
 	end
 
@@ -366,7 +632,7 @@ function J.monta(U: any)
 				if U.pede("cavalo", i) then
 					U.fecha()
 				end
-			end, 0x9a6a1e)
+			end, 0xb8600f)
 		end
 		jan.atualiza = function() end
 	end
@@ -388,20 +654,20 @@ function J.monta(U: any)
 				end
 			end, c).LayoutOrder = n
 		end
-		b("🪙 +1000 moedas", 0x9a6a1e, "moedas")
-		b("⭐ +1 Maestria", 0x9a6a1e, "maestria")
-		b("⛓️ +20 materiais", 0x9a6a1e, "mats")
-		b("❤️ Vida e poderes", 0x9a6a1e, "vida")
-		b("🗼 Abrir torres", 0x9a6a1e, "torres")
-		b("🌗 +6 horas", 0x9a6a1e, "hora")
+		b("🪙 +1000 moedas", 0xb8600f, "moedas")
+		b("⭐ +1 Maestria", 0xb8600f, "maestria")
+		b("⛓️ +20 materiais", 0xb8600f, "mats")
+		b("❤️ Vida e poderes", 0xb8600f, "vida")
+		b("🗼 Abrir torres", 0xb8600f, "torres")
+		b("🌗 +6 horas", 0xb8600f, "hora")
 		for i, q in Dados.REINOS do
-			b(q.ic .. " " .. q.n, 0x3a5a7a, "ir", i)
+			b(q.ic .. " " .. q.n, 0x24305f, "ir", i)
 		end
 		for i, q in Dados.REINOS do
-			b("👑 Chefe de " .. q.n, 0x7a2a24, "chefe", i)
+			b("👑 Chefe de " .. q.n, 0xa8242a, "chefe", i)
 		end
 		for id, q in Dados.RACAS do
-			b(q.ic .. " " .. q.n, 0x35502f, "raca", id)
+			b(q.ic .. " " .. q.n, 0x1f5a3e, "raca", id)
 		end
 		for id, q in Dados.CLASSES do
 			b(q.ic .. " " .. q.n, 0x4a3a6a, "classe", id)

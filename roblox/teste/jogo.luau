@@ -15,6 +15,8 @@ nasce() poePai(LP,Plrs) Plrs.PlayerAdded:fire(LP)
 task.spawn(function() MOD.Cliente() end)
 anda(2)
 local gui=LP._ch[1].Legends
+local function daTela(n) for _,b in desc(gui,{}) do if b._c=="TextButton" and b.Name==n then b.Activated:fire() return true end end end
+if not SEM_JOGAR then assert(daTela("Jogar"),"sem tela inicial") anda(.3) end
 local ev=pastaL
 local function age(...) ev.Acao:FireServer(...) end
 local ultimo

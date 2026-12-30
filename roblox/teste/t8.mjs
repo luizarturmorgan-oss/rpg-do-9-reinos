@@ -5,7 +5,7 @@ console.log(await roda(J+`
 pede("nasce","${raca}","${classe}",1,1) anda(1)
 for i=1,11 do pede("dono","maestria") end diz("M",ultimo.maestria,"vida",C().Humanoid.MaxHealth)
 local function perto() local m=acha() if m then vai(m.PrimaryPart.Position*V3(1,0,1)+V3(4,0,3)) end return m end
-vai(Mapa.ponto(3,Mapa.CAMPOS[3])) anda(1.2)
+vai(Mapa.ponto(3,Mapa.L[3].campos[3])) anda(1.2)
 local ja={}
 local function usa(n,nome) pede("dono","vida") C().Humanoid.Health=C().Humanoid.MaxHealth*.6
  for w=1,30 do local m,d=acha() if m and d<140 then break end anda(1) end

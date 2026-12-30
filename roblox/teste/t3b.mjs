@@ -10,7 +10,7 @@ local de,ate=${process.argv[2]},${process.argv[3]}
 -- chefes na ordem
 for i=de,ate do local ms=Dados.MISSOES[i] 
  if ms.i=="fala" then fala("Bruxa dos Nove Reinos") elseif ms.i=="chefe" then
-  local pos=Mapa.COVIL for k,q in Dados.REINOS do if q.chefe.id==ms.k then pos=Mapa.ponto(k,Mapa.ARENA) end end
+  local pos=Mapa.COVIL for k,q in Dados.REINOS do if q.chefe.id==ms.k then pos=Mapa.loc(k,"arena") end end
   vai(pos+V3(0,0,20)) anda(1.2) local m,d=acha(true) if not m or d>90 then diz("SEM CHEFE",ms.k) break end
   local n=m.Name diz(n,string.format("%.1f",luta(m,150)),"missao",ultimo.missao,"M",ultimo.maestria,"moedas",ultimo.moedas) anda(0.5) end end
 anda(1) diz("honra",ultimo.honra) M.Destroy(LP) Plrs.PlayerRemoving:fire(LP) anda(1)

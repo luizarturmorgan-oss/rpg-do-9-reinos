@@ -1,11 +1,12 @@
 -- Câmera do computador (igual à do site) e a mira travada em qualquer aparelho
 local UIS = game:GetService("UserInputService")
-local Camera: any = { alvo = nil, giro = 0, alt = -0.28, dist = 16, zoom = false }
+local Camera: any = { alvo = nil, giro = 0, alt = -0.28, dist = 16, zoom = false, sens = 1, inverte = false, cena = nil }
 local V3 = Vector3.new
 local iniciou = false
 local par = RaycastParams.new()
 par.FilterType = Enum.RaycastFilterType.Exclude
 local distA = 16
+local naCena = false
 
 function Camera.vivo(m: any): BasePart?
 	if not m or not m.Parent or m:GetAttribute("Morto") then
@@ -47,6 +48,26 @@ function Camera.passo(dt: number, c: Model?, r: BasePart?, pc: boolean, livre: b
 	if not cam then
 		return
 	end
+	-- tela inicial e chegada: a cena manda na câmera
+	if Camera.cena then
+		local cf, fov = Camera.cena(c, r)
+		if cf then
+			cam.CameraType = Enum.CameraType.Scriptable
+			cam.CFrame = cf
+			cam.Focus = cf * CFrame.new(0, 0, -10)
+			cam.FieldOfView = fov or 70
+			naCena = true
+		end
+		if pc or UIS.MouseEnabled then
+			UIS.MouseBehavior = Enum.MouseBehavior.Default
+			UIS.MouseIconEnabled = true
+		end
+		return
+	elseif naCena then
+		naCena = false
+		cam.CameraType = Enum.CameraType.Custom
+		iniciou = false
+	end
 	cam.FieldOfView += ((Camera.zoom and 24 or 70) - cam.FieldOfView) * math.min(1, dt * 10)
 	local q = Camera.vivo(Camera.alvo)
 	if q and r and (q.Position - r.Position).Magnitude > 110 or not q then
@@ -73,9 +94,9 @@ function Camera.passo(dt: number, c: Model?, r: BasePart?, pc: boolean, livre: b
 		UIS.MouseIconEnabled = livre
 		if not livre then
 			local d = UIS:GetMouseDelta()
-			local s = Camera.zoom and 0.0014 or 0.0036
+			local s = (Camera.zoom and 0.0014 or 0.0036) * Camera.sens
 			Camera.giro -= d.X * s
-			Camera.alt = math.clamp(Camera.alt - d.Y * s, -1.35, 0.75)
+			Camera.alt = math.clamp(Camera.alt - d.Y * s * (Camera.inverte and -1 or 1), -1.35, 0.75)
 		end
 	end
 	local foco = r.Position + V3(0, c:GetAttribute("Montado") and 3.4 or c:GetAttribute("Agacha") and 1 or 2.1, 0)

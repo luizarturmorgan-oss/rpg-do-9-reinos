@@ -16,7 +16,7 @@ local atm = pega("Atmosphere", Lighting, { Density = 0.3, Offset = 0.15, Haze = 
 local bloom = pega("BloomEffect", Lighting, { Intensity = 0.28, Size = 22, Threshold = 2.2 })
 local raios = pega("SunRaysEffect", Lighting, { Intensity = 0.09, Spread = 0.9 })
 local tom = pega("ColorCorrectionEffect", Lighting, { Saturation = 0.12, Contrast = 0.1 })
-pega("DepthOfFieldEffect", Lighting, { FarIntensity = 0.1, NearIntensity = 0, FocusDistance = 40, InFocusRadius = 170 })
+local foco = pega("DepthOfFieldEffect", Lighting, { FarIntensity = 0.1, NearIntensity = 0, FocusDistance = 40, InFocusRadius = 170 })
 local nuvens = pega("Clouds", workspace.Terrain, { Cover = 0.56, Density = 0.62, Color = C3(255, 255, 255) })
 Lighting.GlobalShadows = true
 Lighting.EnvironmentDiffuseScale = 0.5
@@ -86,6 +86,15 @@ local FIXO: any = {
 }
 local hora, at = nil :: number?, nil :: any
 Luz.noite = false
+-- 1 leve, 2 médio, 3 alto: em aparelho fraco, tira o que pesa mais
+function Luz.nivel(n: number)
+	Lighting.GlobalShadows = n > 1
+	foco.Enabled = n > 2
+	raios.Enabled = n > 1
+	bloom.Enabled = n > 1
+	nuvens.Enabled = n > 1
+	po.Enabled = n > 1
+end
 function Luz.passo(dt: number, reino: number, covil: boolean, sala: number?, noiteEterna: boolean?)
 	local quer = (Lighting:GetAttribute("Hora") or 9.5) :: number
 	-- na estrada entre os reinos vale o dia; a Região Central tem a noite roxa do site

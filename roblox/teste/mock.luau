@@ -59,10 +59,11 @@ local function look(p, q, up)
 	return cfn(p.X, p.Y, p.Z, x.X, y.X, z.X, x.Y, y.Y, z.Y, x.Z, y.Z, z.Z)
 end
 local CFrame = {}
-CFrame.new = function(x, y, z)
+CFrame.new = function(x, y, z, ...)
 	if x == nil then return cfn(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1) end
 	if typeof(x) == "Vector3" then if y then error("CFrame.new(v,v) antigo") end return cfn(x.X, x.Y, x.Z, 1, 0, 0, 0, 1, 0, 0, 0, 1) end
 	num(x, "CFrame.new") num(y, "CFrame.new") num(z, "CFrame.new")
+	if select("#", ...) > 0 then assert(select("#", ...) == 9, "CFrame.new pede 12") return cfn(x, y, z, ...) end
 	return cfn(x, y, z, 1, 0, 0, 0, 1, 0, 0, 0, 1)
 end
 CFrame.lookAt = function(a, b, u) return look(a, b, u) end
@@ -97,6 +98,7 @@ CFm.__index = function(s, k)
 	if k == "UpVector" then return V3(s[5], s[8], s[11]) end
 	if k == "Inverse" then return inv end
 	if k == "PointToObjectSpace" then return function(a, p) return inv(a) * p end end
+	if k == "VectorToObjectSpace" then return function(a, p) return inv(a - a.Position) * p end end
 	if k == "Lerp" then return function(a, b, t)
 		local r = {}
 		for i = 1, 12 do r[i] = a[i] + (b[i] - a[i]) * t end
@@ -124,6 +126,8 @@ local Random = { new = function(s) return { NextNumber = function() return math.
 U2m.__add = function(a, b) return UDim2.new(a.X.Scale + b.X.Scale, a.X.Offset + b.X.Offset, a.Y.Scale + b.Y.Scale, a.Y.Offset + b.Y.Offset) end
 U2m.__sub = function(a, b) return UDim2.new(a.X.Scale - b.X.Scale, a.X.Offset - b.X.Offset, a.Y.Scale - b.Y.Scale, a.Y.Offset - b.Y.Offset) end
 local function simples(n) local m = { __t = n } return { new = function(...) return setmetatable({ a = { ... } }, m) end } end
+local ColorSequenceKeypoint = simples("ColorSequenceKeypoint")
+local Font = { new = function(f, p, e) assert(type(f) == "string" and p.EnumType == "FontWeight" and (e == nil or e.EnumType == "FontStyle")) return setmetatable({ Peso = p.Name, Estilo = e and e.Name or "Normal" }, { __t = "Font" }) end }
 local NumberRange, NumberSequenceKeypoint = simples("NumberRange"), simples("NumberSequenceKeypoint")
 local ColorSequence, NumberSequence, TweenInfo = simples("ColorSequence"), simples("NumberSequence"), simples("TweenInfo")
 local RaycastParams = { new = function() return setmetatable({}, { __t = "RaycastParams" }) end }
@@ -231,7 +235,7 @@ local function tipoOk(t, v)
 	if t:find("undefined") and v == nil then return true end
 	t = t:gsub(" | undefined", "")
 	if t == "ContentId" then t = "string" end
-	if t == "number" or t == "string" or t == "boolean" or t == "CFrame" or t:match("^Vector") or t == "Color3" or t:match("^UDim") or t == "NumberRange" or t == "ColorSequence" or t == "NumberSequence" then
+	if t == "number" or t == "string" or t == "boolean" or t == "CFrame" or t:match("^Vector") or t == "Color3" or t:match("^UDim") or t == "NumberRange" or t == "ColorSequence" or t == "NumberSequence" or t == "Font" then
 		if tv == "number" and v ~= v then return false end
 		return tv == t
 	end
@@ -263,6 +267,7 @@ Im.__index = function(o, k)
 		if k == "Position" and i.anc.BasePart then return o._v.CFrame.Position end
 		if k == "Character" or p:find("undefined") then return nil end
 		if k == "WorldPosition" then return o._v.WorldPosition end
+		if k == "ViewportSize" then return V2(TELA.X, TELA.Y + 58) end
 		if k == "AbsoluteSize" then return V2(TELA.X, TELA.Y) end
 		if PADRAO[k] then local d = PADRAO[k](o) if d then return d end end
 		if FIX[k] ~= nil then return FIX[k] end
@@ -301,6 +306,7 @@ local Instance = { new = function(c, p) if p then error("Instance.new com pai") 
 function M.IsA(o, c) if not API.c[c] then error("IsA " .. c) end return o._i.anc[c] == true end
 function M.FindFirstChild(o, n, r) if type(n) ~= "string" then error("FindFirstChild com " .. typeof(n), 2) end for _, c in o._ch do if c._v.Name == n then return c end end if r then for _, c in desc(o, {}) do if c._v.Name == n then return c end end end return nil end
 function M.FindFirstChildOfClass(o, n) for _, c in o._ch do if c._c == n then return c end end return nil end
+function M.ClearAllChildren(o) for _, c in table.clone(o._ch) do M.Destroy(c) end end
 function M.GetChildren(o) return table.clone(o._ch) end
 function M.GetDescendants(o) return desc(o, {}) end
 function M.WaitForChild(o, n, t) local lim = agoraV + (t or 8) while true do local c = M.FindFirstChild(o, n) if c then return c end if agoraV > lim then if not t then error("WaitForChild sem fim: " .. o._v.Name .. "." .. n) end return nil end task.wait() end end
@@ -328,6 +334,9 @@ function M.GetState(o) return o._st or Enum.HumanoidStateType.Running end
 function M.ChangeState(o, s) assert(typeof(s) == "EnumItem") o._st = s end
 -- terreno
 local terr = {}
+REG3 = {}
+function M.WriteVoxels(_, r, n, ms, os_) assert(n == 4 and #ms == 16 and #os_ == 16 and #ms[1] == r.ny and #ms[1][1] == 16 and ms[16][1][16].EnumType == "Material") for a = 1, 16, 5 do for y = 1, r.ny do for b = 1, 16, 5 do local o = os_[a][y][b] assert(o >= 0 and o <= 1 and typeof(ms[a][y][b]) == "EnumItem") end end end terr.vox = (terr.vox or 0) + 1 if VOX then VOX(r, ms, os_) end end
+Region3 = { new = function(a, b) local s = b - a assert(s.X == 64 and s.Z == 64 and s.Y % 4 == 0 and a.X % 4 == 0 and a.Y % 4 == 0) return { a = a, ny = s.Y / 4 } end }
 function M.FillBlock(_, c, t, m) assert(typeof(c) == "CFrame" and typeof(t) == "Vector3" and m.EnumType == "Material") terr["b" .. m.Name] = (terr["b" .. m.Name] or 0) + 1 end
 function M.FillCylinder(_, c, h, r, m) assert(typeof(c) == "CFrame" and h > 0 and r > 0 and m.EnumType == "Material") terr["c" .. m.Name] = (terr["c" .. m.Name] or 0) + 1 end
 function M.FillWedge(_, c, t, m) assert(typeof(c) == "CFrame" and typeof(t) == "Vector3" and m.EnumType == "Material") terr["w" .. m.Name] = (terr["w" .. m.Name] or 0) + 1 end

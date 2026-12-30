@@ -19,7 +19,7 @@ module.exports=function(i,o={}){const J=JSON.parse(fs.readFileSync(__dirname+'/f
   if(f[0]==='F'&&/shader/.test(kd)&&(i!==0||D[0]<9))return;if(D[0]<(kd==='luz'?0.45:0.7)||D[1]<0.16||D[0]>150)return;
   const top=ct[1]+(Math.abs(X[1])*d[0]+Math.abs(Y[1])*d[1]+Math.abs(Z[1])*d[2])/2;if(top<alt(ct[0],ct[2])-0.1)return;
   if(o.fora&&o.fora(ct,D))return;
-  peso=D[0]*D[1]*(1+Math.min(1,D[2]))*(kd==='luz'?26:/^plank|^liso|^rocha/.test(kd)&&f[0]==='B'&&D[1]>0.45&&D[1]<1.6&&D[2]<0.75&&D[0]<4?6:1)*(i===0&&Math.hypot(ct[0],ct[2])<15?9:1);nome=kd+f[0];
+  peso=D[0]*D[1]*(1+Math.min(1,D[2]))*(kd==='luz'?26:/^plank|^liso|^rocha/.test(kd)&&f[0]==='B'&&D[1]>0.45&&D[1]<1.6&&D[2]<0.75&&D[0]<4?6:1)*(D[0]>1.5&&D[1]<0.55?3.5:1)*(i===0&&Math.hypot(ct[0],ct[2])<15?9:1);nome=kd+f[0];
   const h=hsl(c);let mat=/shader/.test(kd)?'Neon':MAT[base];
   if(!mat){const e=f[0]==='E'||f[0]==='M';if(h.s>0.3&&h.g>=h.r&&h.g>h.b*1.1&&e)mat='LeafyGrass';else if(h.s<0.16&&h.v<0.85&&D[1]>0.8)mat='Slate';else if(h.r>h.g&&h.g>h.b&&h.s>0.3&&h.v<0.62)mat='Wood';else if(h.r>h.g*1.05&&h.g>h.b*1.6&&h.v>0.7)mat='Metal';else if(D[2]<0.09&&D[1]>0.6&&h.s>0.4)mat='Fabric';else mat='SmoothPlastic';}
   const cx=(bb[0]+bb[3])/2,cz=(bb[2]+bb[5])/2;

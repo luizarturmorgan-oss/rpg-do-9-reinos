@@ -1212,7 +1212,7 @@ return function(S: any)
 			paga(p, mt.c[i], o)
 			p.pecas[k] = mt.d
 			p.uso[t[1]] = m
-			p.honra += 1
+			S.honra(pl, p, 1)
 		elseif p.uso[t[1]] == m then
 			p.uso[t[1]] = nil
 		else
@@ -1412,7 +1412,7 @@ return function(S: any)
 				premio = 12 + sl.i * 5 + Dados.TORRES[sl.torre].nv * 2
 				if sl.i == Dados.ANDARES and novo then
 					premio += 400
-					p.honra += 20
+					S.honra(pl, p, 20)
 					aviso(pl, "🌟 " .. Dados.TORRES[sl.torre].n .. " vencida! Um feixe de luz subiu até a Bruxa", "lembra")
 				end
 			else
@@ -1621,7 +1621,7 @@ return function(S: any)
 		elseif e >= q.q then
 			p.ped[id] = -1
 			p.moedas += q.mo
-			p.honra += 5
+			S.honra(pl, p, 5)
 			S.ganhaXp(pl, q.xp)
 			S.evAbre:FireClient(pl, "fala", nome, q.qf)
 			aviso(pl, "Pedido completo! +" .. q.mo .. " moedas", "bom")
