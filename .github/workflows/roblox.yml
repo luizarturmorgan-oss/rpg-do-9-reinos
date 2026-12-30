@@ -1,0 +1,19 @@
+name: Publicar no Roblox
+on:
+  push:
+    branches: [main]
+    paths: [roblox/LegendsOfEternia.rbxl, roblox/lugar.txt]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: roblox
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./roblox/publica.sh
+        env:
+          ROBLOX_CHAVE: ${{ secrets.ROBLOX_CHAVE }}
