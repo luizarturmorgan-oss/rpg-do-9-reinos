@@ -147,11 +147,38 @@ function J.monta(U: any)
 	end
 
 	-- ========== mapa ==========
-	-- desenha o mundo inteiro dentro de um quadro de lado t
+	-- desenha o continente num quadro de largura t (a altura é 3/4 disso)
+	J.ALTO = Mapa.CONT.NZ / Mapa.CONT.NX
 	function J.mundo(pai, t: number, nomes: boolean)
-		local k = t / 3000
+		local C = Mapa.CONT
+		local u = t / C.NX
+		local k = u / C.LADO
 		local function px(p: Vector3)
-			return UO(p.X * k + t / 2, p.Z * k + t / 2)
+			return UO((p.X - C.X0) * k, (p.Z - C.Z0) * k)
+		end
+		Mapa.chao(function(l, i, j, w, h)
+			local x, y = math.floor(i * u), math.floor(j * u)
+			novo("Frame", pai, { Position = UO(x, y), Size = UO(math.ceil((i + w) * u) - x, math.ceil((j + h) * u) - y), BackgroundColor3 = Dados.hx(Mapa.SOLO[l][2]), BorderSizePixel = 0, ZIndex = 1 })
+		end)
+		local function linha(l, c, larg)
+			local v = {}
+			for q in l:gmatch("[%-%d]+") do
+				table.insert(v, tonumber(q))
+			end
+			for i = 1, #v - 3, 2 do
+				local a, b = Vector3.new(v[i], 0, v[i + 1]), Vector3.new(v[i + 2], 0, v[i + 3])
+				local d = b - a
+				local e = quadro(pai, px((a + b) / 2), UO(d.Magnitude * k + larg / 2, larg), c, 0, nil)
+				e.AnchorPoint = Vector2.new(0.5, 0.5)
+				e.Rotation = math.deg(math.atan2(d.Z, d.X))
+				e.ZIndex = 2
+			end
+		end
+		for _, l in C.RIO do
+			linha(l, 0x4aa8d0, math.max(2, 24 * k))
+		end
+		for _, l in C.ESTRADA do
+			linha(l, 0xe8d8a8, math.max(1, 10 * k))
 		end
 		local function disco(p, r, c, z)
 			local d = quadro(pai, px(p), UO(r * 2 * k, r * 2 * k), c, 0, 500)
@@ -159,29 +186,38 @@ function J.monta(U: any)
 			d.ZIndex = z
 			return d
 		end
-		disco(Vector3.zero, 1500, 0x4a7a3c, 1)
-		for i = 1, #Dados.REINOS do
-			local p = Mapa.lugar(i).Position
-			local e = quadro(pai, px(p / 2), UO(p.Magnitude * k, math.max(2, 16 * k)), 0xb89a6a, 0, nil)
-			e.AnchorPoint = Vector2.new(0.5, 0.5)
-			e.Rotation = math.deg(math.atan2(p.Z, p.X))
-			e.ZIndex = 2
+		for q in C.LAGO:gmatch("%S+") do
+			local x, z, r = q:match("([%-%d]+),([%-%d]+),([%-%d]+)")
+			disco(Vector3.new(tonumber(x), 0, tonumber(z)), tonumber(r), 0x4aa8d0, 2)
 		end
-		disco(Vector3.zero, 170, 0xa89ac0, 3)
-		disco(Mapa.COVIL, 130, 0x8a2a1c, 3)
+		local n = 0
+		for q in C.PICO:gmatch("%S+") do
+			local tp, x, z, r = q:match("(%d),([%-%d]+),([%-%d]+),(%d+)")
+			n += 1
+			if nomes or n % 2 == 0 then
+				local w = math.max(9, tonumber(r) * 2.6 * k)
+				local c = ({ ["0"] = 0x8a583e, ["1"] = 0xb8bcc8, ["2"] = 0xc8a860, ["3"] = 0x3c3644 })[tp]
+				texto(pai, "▲", px(Vector3.new(tonumber(x), 0, tonumber(z))) - UO(w, w), UO(w * 2, w * 2), w, c, { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3, TextStrokeTransparency = 0.55 })
+			end
+		end
+		disco(Vector3.zero, 130, 0x8a7ab0, 3)
+		disco(Mapa.COVIL, 80, 0x8a2a1c, 3)
 		for i, r in Dados.REINOS do
-			local d = disco(Mapa.lugar(i).Position, Mapa.RAIO, r.chao[2], 3)
-			U.borda(d, r.cor, nomes and 2 or 1.5, 0.1)
+			local d = disco(Mapa.lugar(i).Position, nomes and 60 or 90, r.cor, 3)
+			U.borda(d, 0x1a1410, 1.5, 0.1)
 			if nomes then
 				texto(pai, r.ic .. "\n" .. r.n, px(Mapa.lugar(i).Position) - UO(45, 17), UO(90, 34), 11, 0xffffff, { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6, TextStrokeTransparency = 0.2, Font = Enum.Font.GothamBold })
 			end
+		end
+		if nomes then
+			texto(pai, "Região Central", px(Vector3.zero) + UO(-52, 12), UO(90, 16), 10, 0xe8d8ff, { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6, TextStrokeTransparency = 0.2, Font = Enum.Font.GothamBold })
 		end
 		return px, k
 	end
 	function J.mapa(corpo, jan)
 		local g = U.tela()
-		local t = math.floor(math.max(160, math.min(math.min(560, g.Y - 16) - 58, (math.min(860, g.X - 20) - 20) * 0.56)))
-		local f = quadro(corpo, UO(0, 0), UO(t, t), 0x1e5a7a, 0, 12)
+		local t = math.floor(math.max(200, math.min((math.min(560, g.Y - 16) - 58) / J.ALTO, (math.min(860, g.X - 20) - 20) * 0.62)))
+		local f = quadro(corpo, UO(0, 0), UO(t, math.floor(t * J.ALTO)), 0x2a6a80, 0, 12)
 		f.ClipsDescendants = true
 		local px = J.mundo(f, t, true)
 		local pt = {}

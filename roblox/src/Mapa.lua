@@ -1,19 +1,48 @@
--- O mapa: onze reinos em volta da Região Central
+-- O mapa: o continente ilustrado do site, com a Região Central no ponto zero
 local Dados = require(script.Parent.Dados)
+local Cont = require(script.Parent.Continente)
 local Mapa = {}
 local CF, V3, rad, sin, cos = CFrame.new, Vector3.new, math.rad, math.sin, math.cos
-Mapa.RAIO, Mapa.ANEL = 290, 1150
+Mapa.RAIO = 290
+Mapa.CONT = Cont
 
--- onde fica cada reino (Valdoria embaixo, os outros no sentido do relógio)
+-- lê uma lista de números separados por vírgula
+local function nums(t: string): { number }
+	local o = {}
+	for v in t:gmatch("[%-%d%.]+") do
+		table.insert(o, tonumber(v) :: number)
+	end
+	return o
+end
+-- chão de cada letra do continente: material e cor
+Mapa.SOLO = {
+	g = { "Grass", 0x5f9f45 }, o = { "Grass", 0x788c40 }, f = { "Grass", 0x72a84e }, c = { "LeafyGrass", 0x54743a },
+	k = { "LeafyGrass", 0x34684a }, s = { "LeafyGrass", 0x2c7543 }, e = { "Mud", 0xb8743a }, y = { "Ground", 0xceb454 },
+	a = { "Sand", 0xe2c88c }, A = { "Marble", 0xe6e0c8 }, t = { "Sand", 0xe0cc98 }, b = { "Sandstone", 0x8a6048 },
+	d = { "Slate", 0x6a4c40 }, l = { "Basalt", 0x4a2c28 }, v = { "Asphalt", 0x4a4460 }, n = { "Snow", 0xe8f2f8 },
+	i = { "Snow", 0xdce8f0 }, j = { "Rock", 0x8a8070 }, m = { "Rock", 0x6e645a },
+} :: any
+-- pedaços do chão: letra, x, z, largura e fundura (em quadrados do continente)
+function Mapa.chao(f: (string, number, number, number, number) -> ())
+	for q in Cont.CHAO:gmatch("%S+") do
+		local v = nums(q)
+		f(q:sub(1, 1), v[1], v[2], v[3], v[4])
+	end
+end
+-- onde fica cada reino; a entrada olha para a Região Central
 function Mapa.lugar(i: number): CFrame
+	local q = Cont.LUGAR[i]
+	return CFrame.lookAt(V3(q[1], 0, q[2]), V3(0, 0, 0))
+end
+-- lugar do portal de cada reino na roda da Região Central
+function Mapa.roda(i: number): Vector3
 	local g = math.pi / 2 + (i - 1) * 2 * math.pi / #Dados.REINOS
-	local p = V3(cos(g) * Mapa.ANEL, 0, sin(g) * Mapa.ANEL)
-	return CFrame.lookAt(p, V3(0, 0, 0))
+	return V3(cos(g), 0, sin(g))
 end
 Mapa.VILA, Mapa.ARENA, Mapa.PORTAL = V3(0, 0, -50), V3(0, 0, 200), V3(34, 0, -150)
 -- acampamentos de monstros, no lugar do reino
 Mapa.CAMPOS = { V3(-190, 0, -60), V3(190, 0, -70), V3(-170, 0, 110), V3(170, 0, 110), V3(-60, 0, 135), V3(70, 0, 130) }
-Mapa.COVIL = V3(0, 0, -520)
+Mapa.COVIL = V3(Cont.COVIL[1], 0, Cont.COVIL[2])
 Mapa.PVP = V3(-120, 0, 90)
 Mapa.INICIO = V3(0, 0, -22)
 Mapa.DEZ = V3(63, 0, 55) -- Portal das Dez Fases
@@ -379,30 +408,70 @@ function Mapa.construir(pai: Instance)
 	end
 
 	-- ========== chão ==========
-	local chao = nova("Chao")
-	for _, x in { -800, 800 } do
-		for _, z in { -800, 800 } do
-			B(1600, 24, 1600, x, -12, z, 0x5f9f45, "Grass")
+	local L_ = Cont.LADO
+	local X0, Z0, LX, LZ = Cont.X0, Cont.Z0, Cont.NX * L_, Cont.NZ * L_
+	nova("Chao")
+	local seco = {}
+	Mapa.chao(function(k, i, j, w, h)
+		local q = Mapa.SOLO[k]
+		-- a areia da praia fica um pouco mais baixa
+		B(w * L_, 24, h * L_, X0 + (i + w / 2) * L_, k == "t" and -12.4 or -12, Z0 + (j + h / 2) * L_, q[2], q[1])
+		for a = i, i + w - 1 do
+			for b = j, j + h - 1 do
+				seco[a * 1000 + b] = true
+			end
+		end
+	end)
+	-- cantos em triângulo: arredondam a costa
+	for t in Cont.CANTO:gmatch("%S+") do
+		local v = nums(t)
+		local k = t:sub(1, 1)
+		local q = Mapa.SOLO[k]
+		local p = B(24, L_, L_, 0, 0, 0, q[2], q[1], "w")
+		p.CFrame = CFrame.fromMatrix(V3(X0 + (v[1] + 0.5) * L_, k == "t" and -12.36 or -11.96, Z0 + (v[2] + 0.5) * L_), V3(0, -v[3] * v[4], 0), V3(0, 0, -v[4]), V3(v[3], 0, 0))
+	end
+	-- mar em volta, com fundo de areia e um limite invisível
+	nova("Mar")
+	local PX, PZ = math.ceil((LX + 600) / 640), math.ceil((LZ + 600) / 640)
+	for a = 0, PX - 1 do
+		for b = 0, PZ - 1 do
+			local x, z = X0 - 300 + (a + 0.5) * 640, Z0 - 300 + (b + 0.5) * 640
+			local molhado = false
+			for c = math.floor((x - 320 - X0) / L_), math.floor((x + 319 - X0) / L_) do
+				for d = math.floor((z - 320 - Z0) / L_), math.floor((z + 319 - Z0) / L_) do
+					if not seco[c * 1000 + d] or c < 0 or d < 0 then
+						molhado = true
+						break
+					end
+				end
+				if molhado then
+					break
+				end
+			end
+			if molhado then
+				local w = B(640, 16, 640, x, -11, z, 0x2a7ab0, "SmoothPlastic", nil, 0, 0, 0, true)
+				w.Transparency = 0.25
+				w.Name = "Agua"
+			end
 		end
 	end
-	local mar = nova("Mar")
-	for _, q in { { 0, 2100, 5200, 1000 }, { 0, -2100, 5200, 1000 }, { 2100, 0, 1000, 3200 }, { -2100, 0, 1000, 3200 } } do
-		for i = -1, 1 do
-			local gx, gz = q[3] > q[4] and q[3] / 3 or q[3], q[3] > q[4] and q[4] or q[4] / 3
-			local w = B(gx, 16, gz, q[1] + (q[3] > q[4] and i * gx or 0), -11, q[2] + (q[3] > q[4] and 0 or i * gz), 0x2a7ab0, "SmoothPlastic", nil, 0, 0, 0, true)
-			w.Transparency = 0.25
-			w.Name = "Agua"
+	nova("Fundo")
+	local FX, FZ = PX * 640, PZ * 640
+	for a = 0, 3 do
+		for b = 0, 2 do
+			B(FX / 4, 4, FZ / 3, X0 - 300 + (a + 0.5) * FX / 4, -21, Z0 - 300 + (b + 0.5) * FZ / 3, 0x9a8a62, "Sand")
 		end
 	end
-	pasta = chao
-	for i, r in Dados.REINOS do
-		base = Mapa.lugar(i)
-		local d = B(Mapa.RAIO * 2, 24, Mapa.RAIO * 2, 0, -11.9, 0, r.chao[2], r.chao[1], "c")
-		d.Name = "Reino" .. i
+	for _, q in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
+		local lado = q[1] ~= 0
+		for a = 0, 3 do
+			local ao = (a + 0.5) / 4 - 0.5
+			local w = B(lado and 6 or FX / 4, 400, lado and FZ / 4 or 6, X0 - 300 + FX / 2 + (lado and q[1] * FX / 2 or ao * FX), 160, Z0 - 300 + FZ / 2 + (lado and ao * FZ or q[2] * FZ / 2), 0xffffff)
+			w.Transparency = 1
+			w.CastShadow = false
+			w.Name = "Limite"
+		end
 	end
-	base = CF()
-	B(360, 24, 360, 0, -11.9, 0, 0x74a858, "Grass", "c").Name = "Centro"
-	B(260, 24, 260, Mapa.COVIL.X, -11.8, Mapa.COVIL.Z, 0x4a2c28, "Basalt", "c").Name = "Covil"
 
 	-- ========== região central ==========
 	nova("Central")
@@ -435,12 +504,11 @@ function Mapa.construir(pai: Instance)
 	end
 	for i, r in Dados.REINOS do
 		local g = math.pi / 2 + (i - 1) * 2 * math.pi / #Dados.REINOS
-		local x, z = cos(g) * 118, sin(g) * 118
+		local x, z = cos(g) * 118, sin(g) * 118 -- mesma conta de Mapa.roda
 		local giro = 90 - math.deg(g)
 		portal(x, z, giro, r.chao and Dados.REINOS[i].cor or 0, r.n)
 		gatilho(CF(x, 0, z) * CFrame.Angles(0, rad(giro), 0), "P" .. i)
 		estrada(V3(cos(g) * 54, 0, sin(g) * 54), V3(cos(g) * 111, 0, sin(g) * 111), 9, 0xb0a88f, "Cobblestone")
-		estrada(V3(cos(g) * 128, 0, sin(g) * 128), V3(cos(g) * (Mapa.ANEL - 120), 0, sin(g) * (Mapa.ANEL - 120)), 14, 0x9a7a52, "Ground")
 	end
 	-- arena de jogador contra jogador
 	do
@@ -455,7 +523,12 @@ function Mapa.construir(pai: Instance)
 	end
 	for i = 0, 25 do
 		local a, d = rnd(0, 6.28), rnd(140, 172)
-		ARV.carvalho(cos(a) * d, sin(a) * d, rnd(0.9, 1.3))
+		-- sem árvore em cima das duas estradas que saem daqui
+		if math.abs(sin(a + 0.11) * d) > 14 or cos(a) < 0 then
+			if math.abs(cos(a) * d) > 14 or sin(a) > 0 then
+				ARV.carvalho(cos(a) * d, sin(a) * d, rnd(0.9, 1.3))
+			end
+		end
 	end
 	for i = 0, 9 do
 		local a = i * 0.628
@@ -480,51 +553,125 @@ function Mapa.construir(pai: Instance)
 		for i = 0, 8 do
 			B(3, 3, 3, c.X + rnd(-9, 9), 3, c.Z - 58 + rnd(-6, 6), 0xf0c850, "Foil", "e")
 		end
-		estrada(V3(0, 0, -128), V3(0, 0, -430), 12, 0x6a4a3a, "Ground")
 	end
 
-	-- ========== campos entre a Região Central e os reinos ==========
+	-- ========== o continente entre os reinos ==========
 	nova("Campos")
-	for i = 1, #Dados.REINOS do
-		local g = math.pi / 2 + (i - 0.5) * 2 * math.pi / #Dados.REINOS
-		-- serra entre uma estrada e outra
-		for q = 0, 3 do
-			local d = 470 + q * 120
-			local a = g + (q % 2 == 0 and 0.03 or -0.04)
-			local t = 90 + q * 34 + (i % 3) * 14
-			local m = B(t, t, t, cos(a) * d, -t * 0.2, sin(a) * d, 0x7a7a74, "Rock", "e")
-			m.Name = "Morro"
-			local v = B(t * 1.25, t * 1.25, t * 1.25, cos(a + 0.05) * d, -t * 0.42, sin(a + 0.05) * d, 0x5f9f45, "Grass", "e")
-			v.Name = "Morro"
-			if q > 1 then
-				local n = B(t * 0.5, t * 0.5, t * 0.5, cos(a) * d, t * 0.08, sin(a) * d, 0xf4faff, "Snow", "e")
-				n.Name = "Morro"
+	-- serras: um cubo de ponta para cima vira um pico de pedra
+	local ROCHA = { [0] = { 0x7e523c, "Sandstone" }, { 0x8a8c94, "Rock" }, { 0xbc9e5e, "Sandstone" }, { 0x3c3640, "Basalt" } }
+	local function pico(x, z, h, giro, c, mat, lado: number?)
+		local a = lado or h * 1.9
+		B(a, a, a, x, h - a * 0.866, z, c, mat, nil, -35.264, giro, 45).Name = "Serra"
+	end
+	local np = 0
+	for q in Cont.PICO:gmatch("%S+") do
+		local v = nums(q)
+		np += 1
+		local r, h, giro = ROCHA[v[1]], v[4] * 1.15, rnd(0, 120)
+		pico(v[2], v[3], h, giro, r[1], r[2])
+		local a = rnd(0, 6.28)
+		pico(v[2] + cos(a) * h * 0.4, v[3] + sin(a) * h * 0.4, h * 0.72, giro + 60, esc(r[1], 0.9), r[2])
+		if v[1] == 1 then
+			-- só a ponta fica branca: um cubo menor no alto
+			pico(v[2], v[3], h + 2.4, giro, 0xf4faff, "Snow", h * 0.62)
+		end
+	end
+	-- rios e lagos
+	for _, l in Cont.RIO do
+		local v = nums(l)
+		for i = 1, #v - 3, 2 do
+			local a, b = V3(v[i], 0, v[i + 1]), V3(v[i + 2], 0, v[i + 3])
+			local m, d = (a + b) / 2, b - a
+			local w = B(24, 9, d.Magnitude, m.X, -4.3, m.Z, 0x3a9ac8, "Glass", nil, 0, math.deg(math.atan2(d.X, d.Z)), 0, true)
+			w.Name = "Rio"
+			w.Transparency = 0.15
+			if i > 1 then
+				local e = B(24, 9.04, 24, a.X, -4.3, a.Z, 0x3a9ac8, "Glass", "c", 0, 0, 0, true)
+				e.Name = "Lagoa"
+				e.Transparency = 0.15
 			end
 		end
-		-- cordilheira por trás dos reinos, para o horizonte
-		for q = -1, 1 do
-			local a = g + q * 0.17
-			local t = 190 + ((i + q) % 3) * 40
-			local m = B(t, t, t, cos(a) * 1520, -t * 0.16, sin(a) * 1520, 0x7a7a74, "Rock", "e")
-			m.Name = "Morro"
-			local n = B(t * 0.5, t * 0.5, t * 0.5, cos(a) * 1520, t * 0.13, sin(a) * 1520, 0xf4faff, "Snow", "e")
-			n.Name = "Morro"
+	end
+	for q in Cont.LAGO:gmatch("%S+") do
+		local v = nums(q)
+		local e = B(v[3] * 2, 9.1, v[3] * 2, v[1], -4.3, v[2], 0x3a9ac8, "Glass", "c", 0, 0, 0, true)
+		e.Name = "Lagoa"
+		e.Transparency = 0.15
+		for i = 0, 6 do
+			local a = i * 0.9 + v[1]
+			pedra(v[1] + cos(a) * (v[3] + 4), v[2] + sin(a) * (v[3] + 4), 0.7 + (i % 3) * 0.3, 0x8a8784)
 		end
-		-- bosques
-		for q = 0, 9 do
-			local a = g + rnd(-0.17, 0.17)
-			local d = rnd(200, 440)
-			if d * math.abs(math.sin(a - g + math.pi / #Dados.REINOS)) > 26 and d * math.abs(math.sin(a - g - math.pi / #Dados.REINOS)) > 26 then
-				local x, z = cos(a) * d, sin(a) * d
-				if q % 4 == 3 then
-					pedra(x, z, rnd(0.8, 1.6), 0x8a8784)
-				elseif q % 4 == 2 then
-					moita(x, z, rnd(1, 1.6), 0x4f8f3a, ({ 0xf0f0f0, 0xf0c040, 0xd86a9a })[q % 3 + 1])
-				else
-					ARV[i % 2 == 0 and "pinheiro" or "carvalho"](x, z, rnd(1, 1.6))
-				end
+	end
+	-- estradas e pontes
+	for _, l in Cont.ESTRADA do
+		local v = nums(l)
+		for i = 1, #v - 3, 2 do
+			estrada(V3(v[i], 0, v[i + 1]), V3(v[i + 2], 0, v[i + 3]), 13, 0x9a7a52, "Ground")
+			B(13, 0.5, 13, v[i], 0.04, v[i + 1], 0x9a7a52, "Ground", "c")
+		end
+	end
+	for q in Cont.PONTE:gmatch("%S+") do
+		local v = nums(q)
+		local a, b = V3(v[1], 0, v[2]), V3(v[3], 0, v[4])
+		local c = (b - a).Magnitude + 14
+		base = CFrame.lookAt((a + b) / 2, b)
+		B(16, 1.4, c, 0, 0.1, 0, 0x7a5638, "WoodPlanks")
+		for _, sx in { -7.6, 7.6 } do
+			B(0.7, 0.7, c, sx, 4, 0, 0x5a3a22, "Wood")
+			local n = math.max(1, math.floor(c / 14))
+			for i = 0, n do
+				B(1, 16, 1, sx, -3.6, -c / 2 + i * c / n, 0x5a3a22, "Wood")
 			end
 		end
+		base = CF()
+	end
+	-- matas, cada bioma com a sua árvore (leves, porque são muitas)
+	local function copa(x, z, s, c1, c2, tronco)
+		B(2.2 * s, 10 * s, 2.2 * s, x, 5 * s, z, tronco or 0x6a4a2c, "Wood")
+		B(11 * s, 10 * s, 11 * s, x, 12.4 * s, z, c1, "LeafyGrass", "e", 0, 0, 0, true)
+		B(8 * s, 8 * s, 8 * s, x + sin(x) * 4 * s, 10.4 * s, z + cos(x) * 4 * s, c2, "LeafyGrass", "e", 0, 0, 0, true)
+	end
+	local function pinho(x, z, s, c, topo)
+		B(1.9 * s, 5 * s, 1.9 * s, x, 2.5 * s, z, 0x5a4028, "Wood")
+		-- saias redondas que vão afinando
+		for i = 0, 3 do
+			local w = (10.6 - i * 2.7) * s
+			B(w, 3.7 * s, w, x, (5.4 + i * 3.3) * s, z, i == 3 and topo or esc(c, 1 + i * 0.09), topo == 0xf4faff and i == 3 and "Snow" or "LeafyGrass", "c", 0, 0, 0, true)
+		end
+	end
+	local TIPO: any = {
+		p = function(x, z, s) pinho(x, z, s, 0x2f5f3c, 0x3f7a4c) end,
+		n = function(x, z, s) pinho(x, z, s, 0x3a6458, 0xf4faff) end,
+		m = function(x, z, s)
+			if s > 1.2 then pinho(x, z, s, 0x5a7034, 0x72883e) else copa(x, z, s, 0x66803a, 0x54702e) end
+		end,
+		c = function(x, z, s) copa(x, z, s, 0x5a9a42, 0x478236) end,
+		v = function(x, z, s) copa(x, z, s * 1.35, 0x2f7a44, 0x3a8a4e, 0x5a4028) end,
+		l = function(x, z, s) copa(x, z, s, 0xd8802a, 0xb8601e) end,
+		d = function(x, z, s) copa(x, z, s * 0.8, 0xd8b03a, 0xc09a30) end,
+		x = function(x, z, s)
+			B(1.8 * s, 12 * s, 1.8 * s, x, 6 * s, z, 0x2e2830, "Wood", nil, 5, x)
+			B(0.9 * s, 7 * s, 0.9 * s, x + 2 * s, 10 * s, z, 0x2e2830, "Wood", nil, 0, 0, -38, true)
+			B(0.9 * s, 6 * s, 0.9 * s, x - 1.6 * s, 8.6 * s, z, 0x2e2830, "Wood", nil, 0, 0, 40, true)
+		end,
+		q = function(x, z, s)
+			B(1.5 * s, 14 * s, 1.5 * s, x, 7 * s, z, 0x9a7a4a, "Wood", nil, 6, x)
+			for i = 0, 4 do
+				local a = i * 1.257 + x
+				B(2 * s, 0.4 * s, 8 * s, x + sin(a) * 3.4 * s, 13.4 * s, z + cos(a) * 3.4 * s, 0x5aa040, "LeafyGrass", nil, 24, math.deg(a), 0, true)
+			end
+		end,
+	}
+	for q in Cont.MATA:gmatch("%S+") do
+		local v = nums(q)
+		TIPO[q:sub(1, 1)](v[1], v[2], rnd(0.95, 1.55))
+	end
+	-- vilarejos de beira de estrada
+	for q in Cont.VILA:gmatch("%S+") do
+		local v = nums(q)
+		casa(v[1] - 14, v[2], 90, Dados.REINOS[1].casa, 17, 15, 9.6)
+		torre(v[1] + 14, v[2] + 4, 4.6, 26, 0x8a8784, 0x8a4a30, "Cobblestone")
+		poste(v[1], v[2] + 12)
 	end
 	-- Portal das Dez Fases e estábulos
 	nova("Aventura")
@@ -800,8 +947,8 @@ function Mapa.construir(pai: Instance)
 			local d = rnd(222, 262)
 			local x, z = cos(a) * d, sin(a) * d
 			if not (math.abs(x) < 70 and (z > 120 or z < -120)) then
-				local t = rnd(46, 78)
-				local m = B(t, t, t, x, -t * 0.32, z, esc(r.chao[2], 0.94), r.chao[1], "e")
+				local t = rnd(90, 130)
+				local m = B(t, t, t, x, -t * 0.41, z, esc(r.chao[2], 0.94), r.chao[1], "e")
 				m.Name = "Morro"
 			end
 		end
@@ -853,52 +1000,66 @@ function Mapa.terreno(mapa: Instance, T: Terrain)
 		local n = p.Material.Name
 		return (Enum.Material :: any)[TROCA[n] or n]
 	end
-	T:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(96, 146, 66))
-	T:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(58, 122, 66))
-	T:SetMaterialColor(Enum.Material.Limestone, Color3.fromRGB(232, 224, 200))
-	T:SetMaterialColor(Enum.Material.Basalt, Color3.fromRGB(70, 46, 42))
-	T:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(72, 62, 86))
-	T:SetMaterialColor(Enum.Material.Sandstone, Color3.fromRGB(142, 100, 74))
+	for n, c in {
+		Grass = 0x609242, LeafyGrass = 0x3a7a42, Limestone = 0xe8e0c8, Basalt = 0x462e2a, Ground = 0xceb454, Sandstone = 0x8e644a,
+		Mud = 0xb8743a, Slate = 0x6a4c40, Asphalt = 0x4a4460, Sand = 0xe0ca94, Rock = 0x86807a, Snow = 0xebf3fa,
+	} do
+		T:SetMaterialColor((Enum.Material :: any)[n], Color3.fromRGB(math.floor(c / 65536), math.floor(c / 256) % 256, c % 256))
+	end
 	T.WaterColor = Color3.fromRGB(38, 128, 168)
 	T.WaterTransparency = 0.62
 	T.WaterReflectance = 0.85
 	T.WaterWaveSize = 0.18
 	T.WaterWaveSpeed = 12
 	local feito = {}
-	local chao = mapa:FindFirstChild("Chao")
-	if chao then
-		for _, p in chao:GetChildren() do
-			if p:IsA("BasePart") then
-				if p.Size.X > 1000 then
-					T:FillBlock(CFrame.new(p.Position), p.Size, mat(p))
-				else
-					T:FillCylinder(CFrame.new(p.Position.X, -12, p.Position.Z), 24, p.Size.Y / 2, mat(p))
-				end
-				table.insert(feito, p)
-				task.wait()
-			end
+	-- um respiro a cada tanto, para o servidor não engasgar
+	local rel = os.clock()
+	local function fim(p)
+		table.insert(feito, p)
+		if os.clock() - rel > 0.012 then
+			task.wait()
+			rel = os.clock()
 		end
 	end
-	local mar = mapa:FindFirstChild("Mar")
-	if mar then
-		for _, p in mar:GetChildren() do
-			if p:IsA("BasePart") then
-				T:FillBlock(p.CFrame, p.Size, Enum.Material.Water)
-				table.insert(feito, p)
-				task.wait()
-			end
-		end
+	local function pecas(nome)
+		local f = mapa:FindFirstChild(nome)
+		return f and f:GetChildren() or {}
 	end
+	-- o mar vem primeiro; a terra entra por cima dele
+	for _, p in pecas("Mar") do
+		T:FillBlock(p.CFrame, p.Size, Enum.Material.Water)
+		fim(p)
+	end
+	for _, p in pecas("Chao") do
+		if p:IsA("WedgePart") then
+			T:FillWedge(p.CFrame, p.Size, mat(p))
+		else
+			T:FillBlock(p.CFrame, p.Size, mat(p))
+		end
+		fim(p)
+	end
+	local agua = {}
 	for _, p in mapa:GetDescendants() do
 		if p:IsA("BasePart") then
 			if p.Name == "Morro" then
 				T:FillBall(p.Position, p.Size.X / 2, mat(p))
-				table.insert(feito, p)
-			elseif p.Name == "Lagoa" then
-				T:FillCylinder(CFrame.new(p.Position.X, -5, p.Position.Z), 10, p.Size.Y / 2, Enum.Material.Water)
-				table.insert(feito, p)
+				fim(p)
+			elseif p.Name == "Serra" then
+				T:FillBlock(p.CFrame, p.Size, mat(p))
+				fim(p)
+			elseif p.Name == "Lagoa" or p.Name == "Rio" then
+				table.insert(agua, p)
 			end
 		end
+	end
+	-- rios e lagos por último, cavados no chão
+	for _, p in agua do
+		if p.Name == "Rio" then
+			T:FillBlock(p.CFrame, V3(p.Size.X, 10, p.Size.Z + 2), Enum.Material.Water)
+		else
+			T:FillCylinder(CFrame.new(p.Position.X, -5, p.Position.Z), 10, p.Size.Y / 2, Enum.Material.Water)
+		end
+		fim(p)
 	end
 	for _, p in feito do
 		p:Destroy()

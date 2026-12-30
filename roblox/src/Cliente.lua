@@ -1404,13 +1404,13 @@ if pc then
 	miniF = quadro(hud, U2(1, -150, 0, 62), UO(140, 140), 0x1e5a7a, 0.1, 70)
 	miniF.ClipsDescendants = true
 	borda(miniF, OURO, 2, 0.2)
-	miniS = 900
+	miniS = 1700
 	miniM = novo("CanvasGroup", miniF, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	canto(miniM, 70)
 	local mundo = novo("Frame", miniM, { Size = UO(miniS, miniS), BackgroundTransparency = 1 })
-	local _, k_ = Janelas.monta({ novo = novo, quadro = quadro, texto = texto, botao = botao, borda = borda }).mundo(mundo, miniS, false)
+	local px_, k_ = Janelas.monta({ novo = novo, quadro = quadro, texto = texto, botao = botao, borda = borda }).mundo(mundo, miniS, false)
 	miniK = k_
-	miniPt.mundo = mundo
+	miniPt.mundo, miniPt.px = mundo, px_
 	miniPt.eu = texto(miniF, "▲", U2(0.5, -9, 0.5, -9), UO(18, 18), 16, 0xffffff, { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 9, TextStrokeTransparency = 0.2 })
 end
 local function miniPasso(r: BasePart, d: Vector3?)
@@ -1418,7 +1418,7 @@ local function miniPasso(r: BasePart, d: Vector3?)
 		return
 	end
 	local p = r.Position
-	miniPt.mundo.Position = UO(70 - (p.X * miniK + miniS / 2), 70 - (p.Z * miniK + miniS / 2))
+	miniPt.mundo.Position = UO(70, 70) - miniPt.px(p)
 	local o = r.CFrame.LookVector
 	miniPt.eu.Rotation = math.deg(math.atan2(o.X, -o.Z))
 	local n = 0

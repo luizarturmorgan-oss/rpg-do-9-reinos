@@ -66,6 +66,7 @@ CFrame.new = function(x, y, z)
 	return cfn(x, y, z, 1, 0, 0, 0, 1, 0, 0, 0, 1)
 end
 CFrame.lookAt = function(a, b, u) return look(a, b, u) end
+CFrame.fromMatrix = function(p, x, y, z) assert((x:Cross(y) - z).Magnitude < 1e-4, "matriz torta") return cfn(p.X, p.Y, p.Z, x.X, y.X, z.X, x.Y, y.Y, z.Y, x.Z, y.Z, z.Z) end
 CFrame.Angles = function(x, y, z)
 	num(x, "Angles") num(y, "Angles") num(z, "Angles")
 	local cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
@@ -329,6 +330,7 @@ function M.ChangeState(o, s) assert(typeof(s) == "EnumItem") o._st = s end
 local terr = {}
 function M.FillBlock(_, c, t, m) assert(typeof(c) == "CFrame" and typeof(t) == "Vector3" and m.EnumType == "Material") terr["b" .. m.Name] = (terr["b" .. m.Name] or 0) + 1 end
 function M.FillCylinder(_, c, h, r, m) assert(typeof(c) == "CFrame" and h > 0 and r > 0 and m.EnumType == "Material") terr["c" .. m.Name] = (terr["c" .. m.Name] or 0) + 1 end
+function M.FillWedge(_, c, t, m) assert(typeof(c) == "CFrame" and typeof(t) == "Vector3" and m.EnumType == "Material") terr["w" .. m.Name] = (terr["w" .. m.Name] or 0) + 1 end
 function M.FillBall(_, c, r, m) assert(typeof(c) == "Vector3" and r > 0 and m.EnumType == "Material") terr["e" .. m.Name] = (terr["e" .. m.Name] or 0) + 1 end
 function M.SetMaterialColor(_, m, c) assert(m.EnumType == "Material" and typeof(c) == "Color3") local OK = { Asphalt = 1, Basalt = 1, Brick = 1, Cobblestone = 1, Concrete = 1, CrackedLava = 1, Glacier = 1, Grass = 1, Ground = 1, Ice = 1, LeafyGrass = 1, Limestone = 1, Mud = 1, Pavement = 1, Rock = 1, Salt = 1, Sand = 1, Sandstone = 1, Slate = 1, Snow = 1, WoodPlanks = 1 } assert(OK[m.Name], "terreno sem cor para " .. m.Name) end
 function M.Raycast(_, a, b, p) assert(typeof(a) == "Vector3" and typeof(b) == "Vector3" and typeof(p) == "RaycastParams") return nil end

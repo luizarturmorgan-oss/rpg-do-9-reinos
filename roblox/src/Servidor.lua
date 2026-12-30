@@ -1491,7 +1491,7 @@ task.spawn(function()
 								if g.Name:sub(1, 1) == "P" then
 									teleporta(pl, c, Mapa.lugar(n) * CF(Mapa.PORTAL + V3(0, 4, 13)) * CFrame.Angles(0, math.pi, 0))
 								else
-									local a = Mapa.lugar(n).Position.Unit
+									local a = Mapa.roda(n)
 									teleporta(pl, c, CFrame.lookAt(a * 104 + V3(0, 4, 0), V3(0, 4, 0)))
 								end
 								break
