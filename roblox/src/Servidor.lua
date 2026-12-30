@@ -44,9 +44,9 @@ type Perfil = { [string]: any }
 local P: { [Player]: Perfil } = {}
 -- ferramentas compartilhadas com o módulo Aventura (técnicas, torres, forja, cavalo...)
 local S: any = { P = P }
-local SALVA = { "raca", "classe", "moedas", "honra", "xp", "maestria", "pontos", "atr", "armas", "arma", "roupas", "roupa", "missao", "conta", "lugares", "kills", "cabelo", "corte", "lembra", "esp", "dom", "mats", "pecas", "uso", "gasta", "torres", "fases", "ped" }
+local SALVA = { "giros", "raca", "classe", "moedas", "honra", "xp", "maestria", "pontos", "atr", "armas", "arma", "roupas", "roupa", "missao", "conta", "lugares", "kills", "cabelo", "corte", "lembra", "esp", "dom", "mats", "pecas", "uso", "gasta", "torres", "fases", "ped" }
 local function novoPerfil(): Perfil
-	return { moedas = 50, honra = 0, xp = 0, maestria = 1, pontos = 0, atr = { forca = 0, vida = 0, mana = 0, poder = 0, vel = 0 }, armas = { espada = true }, arma = "espada", roupas = { comum = true, c_guerreiro = true, c_mago = true, c_arqueiro = true, ninja = true }, roupa = "comum", missao = 1, conta = 0, lugares = {}, kills = 0, cabelo = 1, corte = 1, lembra = {}, dom = {}, mats = {}, pecas = {}, uso = {}, gasta = {}, torres = {}, fases = 0, ped = {}, cd = {}, carregado = false }
+	return { giros = Dados.GIROS, moedas = 50, honra = 0, xp = 0, maestria = 1, pontos = 0, atr = { forca = 0, vida = 0, mana = 0, poder = 0, vel = 0 }, armas = { espada = true }, arma = "espada", roupas = { comum = true, c_guerreiro = true, c_mago = true, c_arqueiro = true, ninja = true }, roupa = "comum", missao = 1, conta = 0, lugares = {}, kills = 0, cabelo = 1, corte = 1, lembra = {}, dom = {}, mats = {}, pecas = {}, uso = {}, gasta = {}, torres = {}, fases = 0, ped = {}, cd = {}, carregado = false }
 end
 local function carrega(pl: Player): Perfil
 	local p = novoPerfil()
@@ -116,7 +116,7 @@ local function estado(pl: Player)
 	end
 	local ms = Dados.MISSOES[math.min(p.missao, #Dados.MISSOES)]
 	evEstado:FireClient(pl, {
-		raca = p.raca, classe = p.classe, moedas = p.moedas, honra = p.honra, xp = p.xp, maestria = p.maestria, falta = Dados.treino(p.maestria), pontos = p.pontos, atr = p.atr,
+		raca = p.raca, giros = p.giros, classe = p.classe, moedas = p.moedas, honra = p.honra, xp = p.xp, maestria = p.maestria, falta = Dados.treino(p.maestria), pontos = p.pontos, atr = p.atr,
 		armas = p.armas, arma = p.arma, roupas = p.roupas, roupa = p.roupa, missao = p.missao, conta = p.conta, alvo = ms.q, lugares = p.lugares,
 		mana = p.mana, manaMax = manaMax(p), cabelo = p.cabelo, corte = p.corte, lembra = p.lembra, esp = p.esp, dom = p.dom, mats = p.mats, pecas = p.pecas, uso = p.uso, gasta = p.gasta, torres = p.torres, fases = p.fases, ped = p.ped, escudo = p.escudo, dono = S.dono(pl), semSave = p.semSave or loja == nil,
 	})
@@ -892,11 +892,34 @@ end)
 
 -- ===================== PEDIDOS DAS JANELAS =====================
 local pedidos: any = {}
-function pedidos.nasce(pl, p, raca, classe, cabelo, corte)
-	if p.classe or not Dados.RACAS[raca] or not Dados.CLASSES[classe] then
+-- a roleta gira aqui no servidor, para ninguém escolher a raça; o resultado já fica guardado
+function pedidos.gira(pl, p)
+	if p.classe or p.giros < 1 or os.clock() < (p.giroProx or 0) then
 		return false
 	end
-	p.raca, p.classe = raca, classe
+	p.giroProx = os.clock() + 3
+	p.giros -= 1
+	local tot = 0
+	for _, id in Dados.ORDEM_RACAS do
+		tot += Dados.CHANCE(id)
+	end
+	local v = math.random() * tot
+	p.raca = Dados.ORDEM_RACAS[1]
+	for _, id in Dados.ORDEM_RACAS do
+		v -= Dados.CHANCE(id)
+		if v < 0 then
+			p.raca = id
+			break
+		end
+	end
+	task.spawn(salva, pl)
+	return p.raca, p.giros
+end
+function pedidos.nasce(pl, p, classe, cabelo, corte)
+	if p.classe or not p.raca or type(classe) ~= "string" or not Dados.CLASSES[classe] then
+		return false
+	end
+	p.classe = classe
 	p.cabelo = (type(cabelo) == "number" and Boneco.CABELOS[cabelo]) and cabelo or 1
 	p.corte = (corte == 2 or corte == 3 or corte == 4) and corte or 1
 	local cl = Dados.CLASSES[classe]

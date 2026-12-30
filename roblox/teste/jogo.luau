@@ -21,7 +21,10 @@ local ultimo
 ev.Estado.OnClientEvent:Connect(function(e) ultimo=e end)
 local vistos={}
 ev.Aviso.OnClientEvent:Connect(function(t,tp) if t~="" then table.insert(vistos,tp..":"..t) end end)
-local function pede(...) local r={} local a={...} task.spawn(function() r={ev.Pede:InvokeServer(table.unpack(a))} end) anda(0.2) return r[1],r[2] end
+local pede pede=function(...) local r={} local a={...} task.spawn(function() r={ev.Pede:InvokeServer(table.unpack(a))} end) anda(0.2) return r[1],r[2] end
+-- nos testes a roleta gira uma vez e o painel do dono acerta a raça pedida
+local pede0=pede
+pede=function(n,...) if n~="nasce" then return pede0(n,...) end local a={...} pede0("gira") local r=pede0("nasce",a[2],a[3],a[4]) pede0("dono","raca",a[1]) return r end
 local function C() return LP._v.Character end
 local function vai(p) M.PivotTo(C(),CFrame.new(p.X,p.Y+3,p.Z)) end
 local function mobs() return workspace.Monstros:GetChildren() end

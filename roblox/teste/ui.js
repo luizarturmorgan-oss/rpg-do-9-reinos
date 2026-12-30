@@ -18,7 +18,7 @@ function H_(o,pl){ // pl: tipo de layout do pai
  return `<div style="${st}">${t}${f}</div>`}
 const foto=require('./foto');
 const jump=process.argv[6]?`<div style="position:absolute;right:25px;bottom:20px;width:70px;height:70px;border-radius:50%;background:#fff5;display:grid;place-items:center;color:#fff;font:11px Arial">Pular</div><div style="position:absolute;left:40px;bottom:30px;width:110px;height:110px;border-radius:50%;border:3px solid #fff6"></div>`:'';
-(async()=>{let h='';for(const s of N){const raiz=s.g;h+=`<div style="position:relative;width:${W}px;height:${H}px;overflow:hidden;background:linear-gradient(#a8c4ec,#8ab070 60%)">${raiz.f.map(c=>H_(c)).join('')}${s.n!='criar'?jump:''}</div>`}
+(async()=>{let h='';for(const s of N){const raiz=s.g;h+=`<div style="position:relative;width:${W}px;height:${H}px;overflow:hidden;background:linear-gradient(#a8c4ec,#8ab070 60%)">${raiz.f.map(c=>H_(c)).join('')}${!/criar|roleta|girando|saiu/.test(s.n)?jump:''}</div>`}
  fs.writeFileSync('v.json',JSON.stringify((H_.v||[]).map(v=>({n:'',p:v[1]}))));
  await foto([{o:'vv.png',f:p=>p.evaluate(async()=>{const j=await(await fetch('/v.json')).json();grade(j,1,300,{r:4,an:.4,fundo:0x2a2432});document.querySelectorAll('div').forEach(d=>d.remove())})}]);
  const b=await chromium.launch();const p=await b.newPage({viewport:{width:W*cols,height:800}});await p.setContent(`<body style="margin:0;display:flex;flex-wrap:wrap;width:${W*cols}px">${h}`);

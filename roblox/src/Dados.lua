@@ -19,6 +19,12 @@ D.RACAS = {
 }
 D.ORDEM_RACAS = { "humano", "elfo", "anao", "fera", "anjo", "dragao", "demonio", "vampiro", "peixe" }
 
+-- roleta de raças: 5 giros, só na criação; vale a última que sair
+D.GIROS = 5
+function D.CHANCE(id: string): number
+	return id == "dragao" and 4 or 12
+end
+
 -- ===== CLASSES =====
 D.CLASSES = {
 	guerreiro = { n = "Guerreiro", ic = "🛡️", mana = 40, vel = 0.95, dano = { perto = 1.3, leve = 0.9, arco = 0.8, magia = 0.7 }, arma = "espadaGrande", roupa = "c_guerreiro", hab = { "giratorio", "investida", "terremoto" }, def = 0.65, d = "Forte de perto. Recebe 35% menos dano." },

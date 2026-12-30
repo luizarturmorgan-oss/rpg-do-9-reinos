@@ -205,17 +205,21 @@ local function telaCheia()
 	local t = gui.AbsoluteSize
 	return t.Y < 480, t
 end
-local function abreCriacao()
-	if criacao then
-		return
-	end
-	local baixo = telaCheia()
-	local esc = { raca = "humano", classe = "guerreiro", cabelo = 1, corte = 1 }
+local function fundoCriacao()
 	local f = quadro(gui, UO(0, -80), U2(1, 0, 1, 80), 0x120e18, 0)
 	f.ZIndex = 20
+	if criacao then
+		criacao:Destroy()
+	end
 	criacao = f
 	novo("UIGradient", f, { Rotation = 90, Color = ColorSequence.new(hx(0x9a8ab0), hx(0xffffff)) })
-	local d = novo("Frame", f, { Position = UO(0, 80), Size = U2(1, 0, 1, -80), BackgroundTransparency = 1 })
+	return novo("Frame", f, { Position = UO(0, 80), Size = U2(1, 0, 1, -80), BackgroundTransparency = 1 })
+end
+-- segunda parte: classe e cabelo, com a raça que a roleta deu
+local function escolheClasse(raca: string)
+	local baixo = telaCheia()
+	local esc = { raca = raca, classe = "guerreiro", cabelo = 1, corte = 1 }
+	local d = fundoCriacao()
 	texto(d, "LEGENDS OF ETERNIA", UO(0, 2), U2(1, 0, 0, baixo and 26 or 44), baixo and 22 or 36, 0xffe2a0, { TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.Merriweather })
 	local y0 = baixo and 32 or 56
 	local vit = vitrine(d, U2(0, 12, 0, y0), U2(0.34, -16, 1, -y0 - 12))
@@ -223,7 +227,7 @@ local function abreCriacao()
 	local lado = novo("ScrollingFrame", d, { Position = U2(0.34, 6, 0, y0), Size = U2(0.66, -18, 1, -y0 - (baixo and 54 or 66)), BackgroundTransparency = 1, ScrollBarThickness = 4, CanvasSize = UO(0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y })
 	novo("UIListLayout", lado, { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
 	local atual: any = {}
-	local descR, descC
+	local descC
 	local function atualiza()
 		for k, bs in atual do
 			for id, b in bs do
@@ -231,7 +235,6 @@ local function abreCriacao()
 				b.BackgroundColor3 = hx(on and 0x8a5a1e or 0x2e2734)
 			end
 		end
-		descR.Text = Dados.RACAS[esc.raca].d
 		descC.Text = Dados.CLASSES[esc.classe].d
 		local cl = Dados.CLASSES[esc.classe]
 		vit.mostra({ raca = esc.raca, roupa = cl.roupa, arma = cl.arma, cabelo = esc.cabelo, corte = esc.corte })
@@ -256,9 +259,9 @@ local function abreCriacao()
 		end
 		return nil
 	end
-	descR = grupo("Raça", "raca", Dados.ORDEM_RACAS, function(id)
-		return Dados.RACAS[id].ic .. " " .. Dados.RACAS[id].n
-	end, 126, true)
+	local R = Dados.RACAS[raca]
+	texto(lado, "Sua raça: " .. R.ic .. " " .. R.n, UO(0, 0), U2(1, 0, 0, 22), 16, 0xffd060, { LayoutOrder = 1, Font = Enum.Font.GothamBold })
+	texto(lado, R.d, UO(0, 0), U2(1, -8, 0, 32), 12, 0xd8ccd8, { LayoutOrder = 2 })
 	descC = grupo("Classe", "classe", Dados.ORDEM_CLASSES, function(id)
 		return Dados.CLASSES[id].ic .. " " .. Dados.CLASSES[id].n
 	end, 126, true)
@@ -271,13 +274,112 @@ local function abreCriacao()
 	local ir
 	ir = botao(d, "COMEÇAR A AVENTURA", U2(0.34, 6, 1, baixo and -48 or -58), U2(0.66, -18, 0, baixo and 40 or 46), 17, function()
 		ir.Text = "Entrando…"
-		if fnPede:InvokeServer("nasce", esc.raca, esc.classe, esc.cabelo, esc.corte) then
+		if fnPede:InvokeServer("nasce", esc.classe, esc.cabelo, esc.corte) then
 			ir.Text = "Pronto!"
 		else
 			ir.Text = "COMEÇAR A AVENTURA"
 		end
 	end, 0x9a6a1e)
 	atualiza()
+end
+-- primeira parte: a roleta de raças, igual à do site
+local function abreCriacao()
+	if criacao then
+		return
+	end
+	local raca, giros = estado.raca, estado.giros
+	local baixo, tela = telaCheia()
+	local d = fundoCriacao()
+	texto(d, "ROLETA DE RAÇAS", UO(0, 4), U2(1, 0, 0, baixo and 26 or 44), baixo and 22 or 34, 0xffe2a0, { TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.Merriweather })
+	local t = math.floor(math.min(tela.Y - (baixo and 74 or 140), tela.X * 0.42))
+	local y0 = baixo and 52 or 90
+	local roda = quadro(d, U2(0.25, 0, 0, y0 + t / 2), UO(t, t), 0x2a2050, 0, 600)
+	roda.AnchorPoint = V2(0.5, 0.5)
+	borda(roda, OURO, 4, 0)
+	-- cada raça ocupa um pedaço do tamanho da chance dela
+	local tot, ini, meio = 0, 0, {}
+	for _, id in Dados.ORDEM_RACAS do
+		tot += Dados.CHANCE(id)
+	end
+	local pinos = {}
+	for _, id in Dados.ORDEM_RACAS do
+		local larg = Dados.CHANCE(id) / tot * 360
+		local function em(g, raio)
+			return U2(0.5, math.sin(math.rad(g)) * raio, 0.5, -math.cos(math.rad(g)) * raio)
+		end
+		local risco = quadro(roda, em(ini, t * 0.25), UO(2, t * 0.5), OURO, 0.45)
+		risco.AnchorPoint = V2(0.5, 0.5)
+		risco.Rotation = ini
+		meio[id] = ini + larg / 2
+		local p = quadro(roda, em(meio[id], t * 0.37), UO(t * 0.17, t * 0.17), Dados.RACAS[id].pele, 0.25, 200)
+		p.AnchorPoint = V2(0.5, 0.5)
+		p.Rotation = meio[id]
+		texto(p, Dados.RACAS[id].ic, UO(0, 0), UDim2.fromScale(1, 1), t * 0.1, 0xffffff, { TextXAlignment = Enum.TextXAlignment.Center })
+		pinos[id] = p
+		ini += larg
+	end
+	local eixo = quadro(roda, UDim2.fromScale(0.5, 0.5), UO(t * 0.16, t * 0.16), OURO, 0, 200)
+	eixo.AnchorPoint = V2(0.5, 0.5)
+	eixo.ZIndex = 3
+	texto(d, "▼", U2(0.25, -20, 0, y0 - 22), UO(40, 30), 30, 0xff5a3a, { TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.2, ZIndex = 5 })
+	local lado = novo("Frame", d, { Position = U2(0.5, 10, 0, y0), Size = U2(0.5, -28, 0, t), BackgroundTransparency = 1 })
+	local tN = texto(lado, "", U2(0, 0, 0.04, 0), U2(1, 0, 0, 34), baixo and 22 or 28, 0xffe08a, { Font = Enum.Font.Merriweather })
+	local tD = texto(lado, "", U2(0, 0, 0.04, 40), U2(1, 0, 0.5, -30), baixo and 13 or 15, CREME, { TextYAlignment = Enum.TextYAlignment.Top })
+	local girando = false
+	local bG, bC
+	local function mostraRaca()
+		local R = raca and Dados.RACAS[raca]
+		bG.Text = "🎲 GIRAR (" .. giros .. ")"
+		bG.BackgroundColor3 = hx((girando or giros < 1) and 0x3a3440 or 0x9a6a1e)
+		bC.Visible = R ~= nil and not girando
+		if girando then
+			tN.Text, tD.Text = "Girando…", ""
+		elseif not R then
+			tN.Text = "Qual será a sua raça?"
+			tD.Text = "A roleta decide, e é só agora, na criação do personagem. Você tem " .. giros .. " giros e fica com a última que sair.\n\nCada raça tem 12% de chance. O Dragão tem 4%: ele é lendário."
+		else
+			tN.Text = R.ic .. " " .. R.n .. (raca == "dragao" and " · lendária" or "")
+			local L_ = {}
+			for i, n in { "Vida", "Dano", "Velocidade", "Defesa", "Mana" } do
+				table.insert(L_, n .. " " .. R.a[i])
+			end
+			tD.Text = table.concat(L_, "  ·  ") .. "\n\n" .. R.d .. "\n\n" .. (giros > 0 and "Se girar de novo, você perde esta." or "Acabaram os giros. Esta é a sua raça!")
+		end
+	end
+	bG = botao(lado, "", U2(0, 0, 1, -48), U2(0.5, -5, 0, 46), 16, function()
+		if girando or giros < 1 then
+			return
+		end
+		girando = true
+		mostraRaca()
+		local id, resta = fnPede:InvokeServer("gira")
+		if not id then
+			girando = false
+			mostraRaca()
+			return
+		end
+		local larg = Dados.CHANCE(id) / tot * 360
+		local alvo = -(meio[id] + (math.random() - 0.5) * larg * 0.7)
+		roda.Rotation = roda.Rotation % 360
+		local fim = roda.Rotation + 360 * 6 + (alvo - roda.Rotation) % 360
+		TS:Create(roda, TweenInfo.new(3.6, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Rotation = fim }):Play()
+		task.wait(3.7)
+		if not roda.Parent then
+			return
+		end
+		raca, giros, girando = id, resta, false
+		for k, p in pinos do
+			p.BackgroundTransparency = k == id and 0 or 0.55
+		end
+		Efeitos.som("bom", nil, 0.6, 0.8)
+		mostraRaca()
+	end)
+	bC = botao(lado, "Continuar ›", U2(0.5, 5, 1, -48), U2(0.5, -5, 0, 46), 16, function()
+		if raca and not girando then
+			escolheClasse(raca)
+		end
+	end, 0x35702f)
+	mostraRaca()
 end
 
 -- ===================== CONVERSA =====================
