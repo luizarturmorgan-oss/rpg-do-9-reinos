@@ -13,14 +13,14 @@ local function pega(classe: string, pai: Instance, props): any
 	return e
 end
 local atm = pega("Atmosphere", Lighting, { Density = 0.3, Offset = 0.15, Haze = 1.4, Glare = 0.3 })
-local bloom = pega("BloomEffect", Lighting, { Intensity = 0.55, Size = 28, Threshold = 1.4 })
+local bloom = pega("BloomEffect", Lighting, { Intensity = 0.28, Size = 22, Threshold = 2.2 })
 local raios = pega("SunRaysEffect", Lighting, { Intensity = 0.09, Spread = 0.9 })
 local tom = pega("ColorCorrectionEffect", Lighting, { Saturation = 0.12, Contrast = 0.1 })
 pega("DepthOfFieldEffect", Lighting, { FarIntensity = 0.1, NearIntensity = 0, FocusDistance = 40, InFocusRadius = 170 })
 local nuvens = pega("Clouds", workspace.Terrain, { Cover = 0.56, Density = 0.62, Color = C3(255, 255, 255) })
 Lighting.GlobalShadows = true
-Lighting.EnvironmentDiffuseScale = 1
-Lighting.EnvironmentSpecularScale = 1
+Lighting.EnvironmentDiffuseScale = 0.5
+Lighting.EnvironmentSpecularScale = 0.7
 Lighting.ShadowSoftness = 0.25
 Lighting.GeographicLatitude = 38
 
@@ -118,13 +118,16 @@ function Luz.passo(dt: number, reino: number, covil: boolean, sala: number?, noi
 	for n, v in alvo do
 		at[n] = typeof(v) == "Color3" and at[n]:Lerp(v, f) or at[n] + (v - at[n]) * f
 	end
-	Lighting.Brightness, Lighting.ExposureCompensation = at.br, at.ex
-	Lighting.ColorShift_Top, Lighting.Ambient, Lighting.OutdoorAmbient = at.sol, at.am, at.fora
+	-- o Roblox soma estas luzes: valores baixos para o chão claro não estourar
+	local preto = Color3.new()
+	Lighting.Brightness, Lighting.ExposureCompensation = at.br * 0.66, at.ex - 0.22
+	Lighting.ColorShift_Top = preto:Lerp(at.sol, 0.1)
+	Lighting.Ambient, Lighting.OutdoorAmbient = preto:Lerp(at.am, 0.8), preto:Lerp(at.fora, 0.72)
 	atm.Color, atm.Decay, atm.Haze, atm.Density = at.nev, at.fundo, at.haze, at.dens
 	tom.TintColor, tom.Saturation = at.tinta, at.sat
 	nuvens.Color = at.nuv
 	raios.Intensity = noite and 0.02 or 0.09
-	bloom.Intensity = noite and 0.8 or 0.55
+	bloom.Intensity = noite and 0.5 or 0.28
 	local id = r and r.id or ""
 	poeAr(sala and "nada" or (covil or id == "nethrak") and "brasa" or id == "drakmor" and "cinza" or id == "nivalgard" and "neve" or id == "aurelion" and "ouro" or id == "nocthar" and "petala" or id == "thalassia" and "bolha" or noite and "noite" or "dia")
 	local cam = workspace.CurrentCamera
