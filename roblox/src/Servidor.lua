@@ -1029,7 +1029,7 @@ function pedidos.voltar(pl)
 		return pedidos.saiSala(pl, P[pl])
 	end
 	if c then
-		c:PivotTo(CF(Mapa.ponto(1, Mapa.INICIO) + V3(0, 4, 0)))
+		c:PivotTo(CF(Mapa.loc(1, "inicio") + V3(0, 4, 0)))
 	end
 	return true
 end
@@ -1073,7 +1073,7 @@ local function conversa(pl: Player, tipo: string, id: string, nome: string)
 end
 task.spawn(function()
 	for i, q in Mapa.moradores() do
-		local pos = q[1] == 0 and q[5] or Mapa.ponto(q[1], q[5])
+		local pos = Mapa.ponto(q[1], q[5])
 		local m = Boneco.novo({ nome = q[3], pele = Dados.RACAS[q[7]].pele })
 		Roupas.veste(m, { roupa = q[6], raca = q[7], pele = Dados.RACAS[q[7]].pele, cabelo = Boneco.CABELOS[i % #Boneco.CABELOS + 1], corte = i % 3 + 1 })
 		if q[2] == "guarda" then
@@ -1083,8 +1083,8 @@ task.spawn(function()
 		elseif q[2] == "bruxa" then
 			Armas.empunha(m, "cajado")
 		end
-		local centro = q[1] == 0 and V3(pos.X * 3, 0, pos.Z * 3) or Mapa.ponto(q[1], q[4] == "fala" and V3(q[5].X, 0, q[5].Z - 20) or V3(0, 0, -50))
-		m:PivotTo(CFrame.lookAt(pos + V3(0, 3.3, 0), V3(centro.X, 3.3, centro.Z)))
+		local centro = q[1] == 0 and V3(pos.X * 3, 0, pos.Z * 3) or q[1] == 1 and Mapa.loc(1, "poco") or Mapa.ponto(q[1], V3())
+		m:PivotTo(CFrame.lookAt(pos + V3(0, 3.3, 0), V3(centro.X, pos.Y + 3.3, centro.Z)))
 		for _, x in m:GetDescendants() do
 			if x:IsA("BasePart") then
 				x.CanCollide = false
@@ -1116,13 +1116,13 @@ end)
 -- ===================== MONSTROS =====================
 local vagas = {}
 for i, r in Dados.REINOS do
-	for c, pos in Mapa.CAMPOS do
+	for c, pos in Mapa.L[i].campos do
 		for n = 1, 2 do
 			local a = n * 3.1 + c
-			table.insert(vagas, { reino = i, pos = Mapa.ponto(i, pos + V3(math.cos(a) * 11, 0, math.sin(a) * 11)), tp = r.bichos[(c + n * 2) % #r.bichos + 1], t = 0 })
+			table.insert(vagas, { reino = i, pos = Mapa.chaoEm(i, pos + V3(math.cos(a) * 9, 0, math.sin(a) * 9)), tp = r.bichos[(c + n * 2) % #r.bichos + 1], t = 0 })
 		end
 	end
-	table.insert(vagas, { reino = i, pos = Mapa.ponto(i, Mapa.ARENA), chefe = r.chefe, t = 0 })
+	table.insert(vagas, { reino = i, pos = Mapa.loc(i, "arena"), chefe = r.chefe, t = 0 })
 end
 table.insert(vagas, { reino = 0, pos = Mapa.COVIL, chefe = Dados.IGNAROTH, t = 0 })
 
@@ -1224,8 +1224,13 @@ local function area(e, pos, raio, espera, dano, cor)
 		end
 	end)
 end
+local soChao = RaycastParams.new()
+soChao.FilterType = Enum.RaycastFilterType.Include
+soChao.FilterDescendantsInstances = { mapa, workspace.Terrain }
 local function chao(pos: Vector3): Vector3
-	return V3(pos.X, 0.6, pos.Z)
+	-- o chão agora tem subida e descida: procura onde ele está
+	local b = workspace:Raycast(pos + V3(0, 3, 0), V3(0, -60, 0), soChao)
+	return V3(pos.X, (b and b.Position.Y or pos.Y - 3) + 0.4, pos.Z)
 end
 local function golpeChefe(e, alvo)
 	local d, f = e.d, e.hp / e.hpM
@@ -1474,7 +1479,7 @@ for k, v in { corpo = corpo, aviso = aviso, efeito = efeito, estado = estado, pe
 end
 require(L:WaitForChild("Aventura") :: any)(S)
 local pastaPortais = mapa:FindFirstChild("Portais")
-local LUG = { { "poco", V3(0, 0, -50), 13 }, { "castelo", V3(0, 0, 44), 18 }, { "portao", V3(0, 0, -126), 14 } }
+local LUG = { { "poco", Mapa.L[1].poco, 13 }, { "castelo", Mapa.L[1].castelo, 10 }, { "portao", Mapa.L[1].portao, 14 } }
 task.spawn(function()
 	while true do
 		task.wait(0.25)
@@ -1489,10 +1494,10 @@ task.spawn(function()
 							if math.abs(v.X) < 5.5 and math.abs(v.Z) < 2.6 and math.abs(v.Y) < 9 then
 								local n = tonumber(g.Name:sub(2)) or 1
 								if g.Name:sub(1, 1) == "P" then
-									teleporta(pl, c, Mapa.lugar(n) * CF(Mapa.PORTAL + V3(0, 4, 13)) * CFrame.Angles(0, math.pi, 0))
+									teleporta(pl, c, CF(Mapa.chaoEm(n, Mapa.L[n].portal + V3(0, 0, 13)) + V3(0, 5, 0)) * Mapa.lugar(n).Rotation * CFrame.Angles(0, math.pi, 0))
 								else
 									local a = Mapa.roda(n)
-									teleporta(pl, c, CFrame.lookAt(a * 104 + V3(0, 4, 0), V3(0, 4, 0)))
+									teleporta(pl, c, CFrame.lookAt(a * (1 - 15 / a.Magnitude) + V3(0, 4, 0), V3(0, 4, 0)))
 								end
 								break
 							end
@@ -1607,8 +1612,8 @@ local function personagem(pl: Player, c: Model)
 	aplicaCorpo(pl)
 	h.Health = h.MaxHealth
 	task.wait()
-	local i = Mapa.lugar(1) * CF(Mapa.INICIO)
-	c:PivotTo(CFrame.lookAt(i.Position + V3(0, 4, 0), Mapa.ponto(1, V3(0, 4, -60))))
+	local i = Mapa.lugar(1) * CF(Mapa.L[1].inicio)
+	c:PivotTo(CFrame.lookAt(i.Position + V3(0, 4, 0), Mapa.loc(1, "poco") + V3(0, 4, 0)))
 	p.intocavel = os.clock() + 3
 	estado(pl)
 end

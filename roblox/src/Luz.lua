@@ -75,12 +75,26 @@ local function poeAr(n: string)
 	po.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.15), NumberSequenceKeypoint.new(0.8, 0.25), NumberSequenceKeypoint.new(1, 1) })
 end
 
+-- reinos com céu próprio, igual ao do site (não seguem a hora do dia): hora, luz, sombra, claridade, névoa, fundo, neblina, densidade
+local FIXO: any = {
+	[0] = { 0, C3(196, 176, 255), C3(66, 52, 96), C3(122, 102, 164), C3(84, 54, 128), C3(40, 24, 72), 1.8, 0.33 },
+	[4] = { 12, C3(255, 214, 160), C3(92, 80, 70), C3(104, 92, 82), C3(40, 34, 30), C3(20, 16, 14), 0.8, 0.24 },
+	[5] = { 8.6, C3(255, 238, 200), C3(78, 74, 72), C3(160, 152, 140), C3(255, 236, 204), C3(244, 206, 150), 1.2, 0.26 },
+	[7] = { 18.4, C3(255, 140, 80), C3(92, 58, 50), C3(158, 100, 84), C3(152, 52, 26), C3(92, 22, 12), 2.6, 0.38 },
+	[8] = { 0.5, C3(150, 166, 240), C3(44, 46, 74), C3(100, 108, 150), C3(54, 54, 96), C3(22, 22, 48), 2, 0.36 },
+	[9] = { 11, C3(190, 244, 255), C3(56, 92, 106), C3(112, 172, 188), C3(38, 146, 176), C3(12, 88, 118), 2, 0.4 },
+}
 local hora, at = nil :: number?, nil :: any
 Luz.noite = false
 function Luz.passo(dt: number, reino: number, covil: boolean, sala: number?, noiteEterna: boolean?)
 	local quer = (Lighting:GetAttribute("Hora") or 9.5) :: number
+	-- na estrada entre os reinos vale o dia; a Região Central tem a noite roxa do site
+	local cp = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.Position or V3()
+	local fx = not covil and not sala and (reino > 0 or cp.X * cp.X + cp.Z * cp.Z < 88000) and FIXO[reino] or nil
 	if noiteEterna then
 		quer = 0
+	elseif fx then
+		quer = fx[1]
 	end
 	if not hora then
 		hora = quer
@@ -106,6 +120,9 @@ function Luz.passo(dt: number, reino: number, covil: boolean, sala: number?, noi
 	local noite = h < 5.4 or h > 18.9
 	Luz.noite = noite
 	local alvo: any = { br = m(2), ex = m(3), sol = m(4), am = m(5), fora = m(6), nev = m(7):Lerp(ceu, noite and 0.25 or 0.42), fundo = m(8):Lerp(ceu, 0.2), tinta = m(9):Lerp(ceu, 0.07), nuv = m(10), haze = 1.3 + cl[1], dens = 0.29 + cl[2], sat = 0.13 + cl[3] }
+	if fx then
+		alvo.sol, alvo.am, alvo.fora, alvo.nev, alvo.fundo, alvo.haze, alvo.dens = fx[2], fx[3], fx[4], fx[5], fx[6], fx[7], fx[8]
+	end
 	if sala then
 		-- dentro das torres e do portal só valem as tochas
 		local t = Dados.hx(Dados.TEMAS[sala][3])

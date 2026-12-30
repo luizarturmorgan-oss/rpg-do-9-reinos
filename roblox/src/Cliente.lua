@@ -1346,6 +1346,7 @@ end)
 local guiaP = novo("Part", workspace, { Name = "Guia", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = V3(1, 1, 1) })
 local guiaG = novo("BillboardGui", guiaP, { Size = UO(120, 40), AlwaysOnTop = true, LightInfluence = 0, Enabled = false })
 local guiaT = texto(guiaG, "", UO(0, 0), UDim2.fromScale(1, 1), 13, 0xffe08a, { TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.3, Font = Enum.Font.GothamBold })
+local paleta, pintou = nil :: number?, false
 local function ondeEstou(p: Vector3): number
 	for i = 1, #Dados.REINOS do
 		if ((Mapa.lugar(i).Position - p) * V3(1, 0, 1)).Magnitude < 330 then
@@ -1354,7 +1355,7 @@ local function ondeEstou(p: Vector3): number
 	end
 	return 0
 end
-local LUG: any = { poco = V3(0, 0, -50), castelo = V3(0, 0, 44), portao = V3(0, 0, -126) }
+local LUG: any = { poco = Mapa.L[1].poco, castelo = Mapa.L[1].castelo, portao = Mapa.L[1].portao }
 local function destino(p: Vector3): Vector3?
 	if not estado or not estado.classe then
 		return nil
@@ -1363,9 +1364,9 @@ local function destino(p: Vector3): Vector3?
 	local reino, pos = 1, nil
 	if m.i == "fala" then
 		if m.npc == "bruxa" then
-			reino, pos = 0, V3(0, 0, -48)
+			reino, pos = 0, Mapa.L[0].npc.bruxa
 		else
-			pos = Mapa.ponto(1, V3(-14, 0, -34))
+			pos = Mapa.ponto(1, Mapa.L[1].npc.chefe)
 		end
 	elseif m.i == "lugares" then
 		for k, v in LUG do
@@ -1374,14 +1375,14 @@ local function destino(p: Vector3): Vector3?
 			end
 		end
 	elseif m.i == "monstros" then
-		pos = Mapa.ponto(1, Mapa.CAMPOS[3])
+		pos = Mapa.ponto(1, Mapa.L[1].campos[4])
 	elseif m.i == "chefe" then
 		if m.k == "ignaroth" then
 			reino, pos = 0, Mapa.COVIL
 		else
 			for i, r in Dados.REINOS do
 				if r.chefe and r.chefe.id == m.k then
-					reino, pos = i, Mapa.ponto(i, Mapa.ARENA)
+					reino, pos = i, Mapa.loc(i, "arena")
 				end
 			end
 		end
@@ -1393,10 +1394,9 @@ local function destino(p: Vector3): Vector3?
 	if aqui == reino then
 		return pos
 	elseif aqui == 0 then
-		local g = math.pi / 2 + (reino - 1) * 2 * math.pi / #Dados.REINOS
-		return V3(math.cos(g) * 118, 0, math.sin(g) * 118)
+		return Mapa.roda(reino)
 	end
-	return Mapa.ponto(aqui, Mapa.PORTAL)
+	return Mapa.loc(aqui, "portal")
 end
 -- minimapa do computador
 local miniF, miniM, miniK, miniS, miniPt = nil :: any, nil :: any, 0, 0, {}
@@ -1617,6 +1617,12 @@ Run.RenderStepped:Connect(function(dt)
 		end
 		-- nome e céu do reino
 		local rn = ondeEstou(r.Position)
+		-- o chão ganha as cores do reino em que você está
+		local pal = rn > 0 and rn or (r.Position * V3(1, 0, 1)).Magnitude < 300 and 0 or nil
+		if pal ~= paleta or not pintou then
+			pintou, paleta = true, pal
+			Mapa.pinta(workspace.Terrain, pal)
+		end
 		if (c :: Model):GetAttribute("Sala") then
 			reinoAtual = -1
 		elseif rn ~= reinoAtual then

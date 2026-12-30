@@ -3,7 +3,6 @@ local Dados = require(script.Parent.Dados)
 local Cont = require(script.Parent.Continente)
 local Mapa = {}
 local CF, V3, rad, sin, cos = CFrame.new, Vector3.new, math.rad, math.sin, math.cos
-Mapa.RAIO = 290
 Mapa.CONT = Cont
 
 -- lê uma lista de números separados por vírgula
@@ -34,55 +33,103 @@ function Mapa.lugar(i: number): CFrame
 	local q = Cont.LUGAR[i]
 	return CFrame.lookAt(V3(q[1], 0, q[2]), V3(0, 0, 0))
 end
--- lugar do portal de cada reino na roda da Região Central
-function Mapa.roda(i: number): Vector3
-	local g = math.pi / 2 + (i - 1) * 2 * math.pi / #Dados.REINOS
-	return V3(cos(g), 0, sin(g))
-end
-Mapa.VILA, Mapa.ARENA, Mapa.PORTAL = V3(0, 0, -50), V3(0, 0, 200), V3(34, 0, -150)
--- acampamentos de monstros, no lugar do reino
-Mapa.CAMPOS = { V3(-190, 0, -60), V3(190, 0, -70), V3(-170, 0, 110), V3(170, 0, 110), V3(-60, 0, 135), V3(70, 0, 130) }
+local Lug = require(script.Parent.Lugares)
+Mapa.L = Lug
 Mapa.COVIL = V3(Cont.COVIL[1], 0, Cont.COVIL[2])
-Mapa.PVP = V3(-120, 0, 90)
-Mapa.INICIO = V3(0, 0, -22)
-Mapa.DEZ = V3(63, 0, 55) -- Portal das Dez Fases
-Mapa.ESTABULO = { V3(-36, 0, -146), V3(80, 0, -42) } -- Valdoria e Região Central
--- torre de quinze andares de cada reino; a porta olha para a praça
-function Mapa.TORRE(i: number): CFrame
-	local p = i == 9 and V3(-60, 0, 95) or V3(85, 0, 60)
-	return Mapa.lugar(i) * CFrame.lookAt(p, V3(0, 0, -20))
-end
+Mapa.PVP, Mapa.DEZ = Lug[0].pvp, Lug[0].dez
+Mapa.DENTRO, Mapa.CENTRO = 318, 286 -- até onde vai cada reino e a Região Central
+-- posição no mundo de um ponto do reino
 function Mapa.ponto(i: number, l: Vector3): Vector3
-	return (Mapa.lugar(i) * CF(l)).Position
+	return i == 0 and l or (Mapa.lugar(i) * CF(l)).Position
+end
+-- lugar com nome: "arena", "portal", "inicio", "poco"…
+function Mapa.loc(i: number, nome: string): Vector3
+	return Mapa.ponto(i, Lug[i][nome])
+end
+-- portal de cada reino na Região Central
+function Mapa.roda(i: number): Vector3
+	return Lug[0].portais[i]
+end
+-- porta da torre de quinze andares (a frente é -Z)
+function Mapa.TORRE(i: number): CFrame
+	local t = Lug[i].torre
+	local p = V3(t[1], t[2], t[3])
+	return Mapa.lugar(i) * CFrame.lookAt(p, p + V3(t[4], 0, t[5]))
+end
+-- relevo copiado do site: altura do chão num ponto do reino
+local COD = {}
+for q, c in { "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_~" } do
+	for e = 1, 64 do
+		COD[c:byte(e)] = e - 1
+	end
+end
+local REL: any = {}
+local function relevo(i: number): any
+	if not REL[i] then
+		local q = require((script.Parent :: any)["Relevo" .. i])
+		local h = table.create(q.n * q.n, 0)
+		for e = 1, q.n * q.n do
+			local x, y = q.h:byte(e * 2 - 1, e * 2)
+			h[e] = (COD[x] * 64 + COD[y] - 800) / 4
+		end
+		REL[i] = { n = q.n, h = h, m = q.m, agua = q.agua, tipo = q.tipo, cor = q.cor }
+	end
+	return REL[i]
+end
+local function altura(r: any, x: number, z: number): (number, number)
+	local n = r.n
+	local u, v = math.clamp(x / 6 + (n - 1) / 2, 0, n - 1.001), math.clamp(z / 6 + (n - 1) / 2, 0, n - 1.001)
+	local a, b = math.floor(u), math.floor(v)
+	local f, g = u - a, v - b
+	local e = b * n + a + 1
+	local h = r.h
+	local perto = e + (f > 0.5 and 1 or 0) + (g > 0.5 and n or 0)
+	if r.tipo == "ilha" then
+		-- a beira da ilha é um corte, não uma ladeira
+		return h[perto], perto
+	end
+	return (h[e] * (1 - f) + h[e + 1] * f) * (1 - g) + (h[e + n] * (1 - f) + h[e + n + 1] * f) * g, perto
+end
+function Mapa.altura(i: number, x: number, z: number): number
+	return i == 0 and 0 or altura(relevo(i), x, z)
+end
+-- ponto no chão do reino, já com a altura certa
+function Mapa.chaoEm(i: number, l: Vector3): Vector3
+	return Mapa.ponto(i, V3(l.X, Mapa.altura(i, l.X, l.Z), l.Z))
 end
 
 -- moradores: {reino, id, nome, tipo, posição, roupa, raça}
 function Mapa.moradores()
+	local v, c = Lug[1].npc, Lug[0].npc
 	local L = {
-		{ 1, "chefe", "Chefe da Aldeia", "fala", V3(-14, 0, -34), "nobre", "humano" },
-		{ 1, "ferreiro", "Ferreiro", "armas", V3(-52, 0, -40), "c_guerreiro", "anao" },
-		{ 1, "costureira", "Costureira", "roupas", V3(50, 0, -36), "campones", "humano" },
-		{ 1, "guarda", "Guarda", "fala", V3(-16, 0, -128), "cavaleiro", "humano" },
-		{ 1, "guarda", "Guarda", "fala", V3(16, 0, -128), "cavaleiro", "humano" },
-		{ 1, "aldeao", "Aldeão", "fala", V3(26, 0, -72), "campones", "humano" },
-		{ 1, "aldeao", "Aldeã", "fala", V3(-30, 0, -76), "comum", "humano" },
-		{ 1, "aldeao", "Padeira", "fala", V3(18, 0, -8), "comum", "humano" },
-		{ 0, "bruxa", "Bruxa dos Nove Reinos", "fala", V3(0, 0, -48), "c_mago", "elfo" },
-		{ 0, "arena", "Juiz da Arena", "arena", V3(-88, 0, 62), "torneio", "humano" },
-		{ 1, "cavalos", "Cavalariço", "cavalos", V3(-30, 0, -138), "campones", "humano" },
-		{ 0, "cavalos", "Cavalariço", "cavalos", V3(72, 0, -38), "viajante", "humano" },
+		{ 1, "chefe", "Chefe da Aldeia", "fala", v.chefe, "nobre", "humano" },
+		{ 1, "ferreiro", "Ferreiro", "armas", v.ferreiro, "c_guerreiro", "anao" },
+		{ 1, "costureira", "Costureira", "roupas", v.costureira, "campones", "humano" },
+		{ 1, "guarda", "Guarda", "fala", v.guarda, "cavaleiro", "humano" },
+		{ 1, "guarda", "Guarda", "fala", v.guarda2, "cavaleiro", "humano" },
+		{ 1, "aldeao", "Aldeão", "fala", v.aldeao1, "campones", "humano" },
+		{ 1, "aldeao", "Aldeã", "fala", v.aldeao2, "comum", "humano" },
+		{ 1, "aldeao", "Padeira", "fala", v.aldeao3, "comum", "humano" },
+		{ 0, "bruxa", "Bruxa dos Nove Reinos", "fala", c.bruxa, "c_mago", "elfo" },
+		{ 0, "arena", "Juiz da Arena", "arena", c.arena, "torneio", "humano" },
+		{ 1, "cavalos", "Cavalariço", "cavalos", v.cavalos, "campones", "humano" },
+		{ 0, "cavalos", "Cavalariço", "cavalos", c.cavalos, "viajante", "humano" },
 	}
 	local R = { "humano", "fera", "elfo", "anao", "anjo", "dragao", "demonio", "vampiro", "peixe", "humano", "anao" }
 	local G = { "cavaleiro", "barbaro", "cacador", "exilado", "clerigo", "draconico", "negro", "nobre", "comum", "norte", "barbaro" }
 	for i = 2, #Dados.REINOS do
-		table.insert(L, { i, "ferreiro", i == 4 and "Balgrim, o Ferreiro" or "Ferreiro", "armas", V3(-34, 0, -50), "c_guerreiro", i == 4 and "anao" or R[i] })
-		table.insert(L, { i, "costureira", "Costureira", "roupas", V3(34, 0, -46), "viajante", R[i] })
-		table.insert(L, { i, "guarda", "Guarda de " .. Dados.REINOS[i].n, "fala", V3(12, 0, -118), G[i], R[i] })
-		table.insert(L, { i, "aldeao", "Morador", "fala", V3(-14, 0, -74), "comum", R[i] })
+		local n = Lug[i].npc
+		table.insert(L, { i, "ferreiro", i == 4 and "Balgrim, o Ferreiro" or "Ferreiro", "armas", n.ferreiro, "c_guerreiro", i == 4 and "anao" or R[i] })
+		table.insert(L, { i, "costureira", "Costureira", "roupas", n.costureira, "viajante", R[i] })
+		table.insert(L, { i, "guarda", "Guarda de " .. Dados.REINOS[i].n, "fala", n.guarda, G[i], R[i] })
+		if n.guarda2 then
+			table.insert(L, { i, "guarda", "Guarda de " .. Dados.REINOS[i].n, "fala", n.guarda2, G[i], R[i] })
+		end
+		table.insert(L, { i, "aldeao", "Morador", "fala", n.aldeao, "comum", R[i] })
 		local q = Dados.PEDIDOS[i]
 		if q then
-			table.insert(L, { i, tostring(i), q.compra, "compra", V3(20, 0, -84), "viajante", R[i] })
-			table.insert(L, { i, tostring(i), q.npc, "pedido", V3(-20, 0, -90), G[i], R[i] })
+			table.insert(L, { i, tostring(i), q.compra, "compra", n.compra, "viajante", R[i] })
+			table.insert(L, { i, tostring(i), q.npc, "pedido", n.pedido, G[i], R[i] })
 		end
 	end
 	return L
@@ -473,21 +520,7 @@ function Mapa.construir(pai: Instance)
 		end
 	end
 
-	-- ========== região central ==========
-	nova("Central")
-	B(110, 1, 110, 0, 0.1, 0, 0xa8a296, "Cobblestone", "c")
-	B(60, 1.1, 60, 0, 0.35, 0, 0xc4bca8, "Pavement", "c")
-	-- torre da Bruxa no meio
-	torre(0, 0, 13, 62, 0x8a8498, 0x5a2f8a, "Cobblestone", 0xd8a83a)
-	torre(17, 6, 5, 34, 0x8a8498, 0x5a2f8a, "Cobblestone")
-	torre(-15, 9, 4.4, 26, 0x8a8498, 0x5a2f8a, "Cobblestone")
-	B(7, 11, 2, 0, 5.5, -13, 0x4a2f1c, "WoodPlanks")
-	B(9.4, 1.6, 3, 0, 11.6, -13, 0xd8a83a, "Metal")
-	for i = 0, 7 do
-		local a = i * math.pi / 4 + 0.4
-		local orbe = B(2.4, 2.4, 2.4, sin(a) * 20, 30 + (i % 3) * 7, cos(a) * 20, 0xb07aff, "Neon", "e", 0, 0, 0, true)
-		orbe.Name = "Orbe"
-	end
+	-- ========== lugares do site, peça por peça ==========
 	local portais = Instance.new("Folder")
 	portais.Name = "Portais"
 	portais.Parent = raiz
@@ -502,37 +535,87 @@ function Mapa.construir(pai: Instance)
 		g.CFrame = cf * CF(0, 7.5, 0)
 		g.Parent = portais
 	end
+	-- fora dos reinos e da Região Central?
+	local function fora(x: number, z: number, m: number): boolean
+		if x * x + z * z < (Mapa.CENTRO + m) ^ 2 then
+			return false
+		end
+		for _, q in Cont.LUGAR do
+			if (x - q[1]) ^ 2 + (z - q[2]) ^ 2 < (Mapa.DENTRO + m) ^ 2 then
+				return false
+			end
+		end
+		return true
+	end
+	-- as peças só existem na hora de montar o arquivo do jogo
+	local Pecas: any = script.Parent:FindFirstChild("Pecas") and require((script.Parent :: any).Pecas) or {}
+	local function monta(i: number)
+		local lug = i == 0 and CF() or Mapa.lugar(i)
+		local acesa: any, nl = {}, 0
+		for _, q in Pecas[i] or {} do
+			local f = q[1]
+			local p: any = Instance.new(f == "w" and "WedgePart" or "Part")
+			if f == "C" then
+				p.Shape = Enum.PartType.Cylinder
+			elseif f == "E" then
+				p.Shape = Enum.PartType.Ball
+			end
+			local t = V3(q[2], q[3], q[4])
+			p.Size = t
+			p.CFrame = lug * CF(q[5], q[6], q[7], q[8], q[9], q[10], q[11], q[12], q[13], q[14], q[15], q[16])
+			p.Color = cor(q[17])
+			p.Material = (Enum.Material :: any)[q[18]]
+			p.Transparency = q[19]
+			p.Anchored = true
+			p.CanCollide = q[20] == 0
+			if q[19] == 1 or t.Magnitude < 3 then
+				p.CastShadow = false
+			end
+			if q[19] == 1 then
+				p.Name = "Piso"
+			end
+			if f == "S" then
+				local e = Instance.new("SpecialMesh")
+				e.MeshType = Enum.MeshType.Sphere
+				e.Parent = p
+			end
+			-- lampiões, velas e janelas iluminam de verdade, sem exagero
+			if q[18] == "Neon" and nl < 30 and t.Magnitude < 9 then
+				local ch = math.floor(q[5] / 22) .. "," .. math.floor(q[7] / 22)
+				if not acesa[ch] then
+					acesa[ch] = true
+					nl += 1
+					luz(p, q[17], 24, 1.2)
+				end
+			end
+			p.Parent = pasta
+		end
+	end
+	nova("Central")
+	monta(0)
 	for i, r in Dados.REINOS do
-		local g = math.pi / 2 + (i - 1) * 2 * math.pi / #Dados.REINOS
-		local x, z = cos(g) * 118, sin(g) * 118 -- mesma conta de Mapa.roda
-		local giro = 90 - math.deg(g)
-		portal(x, z, giro, r.chao and Dados.REINOS[i].cor or 0, r.n)
-		gatilho(CF(x, 0, z) * CFrame.Angles(0, rad(giro), 0), "P" .. i)
-		estrada(V3(cos(g) * 54, 0, sin(g) * 54), V3(cos(g) * 111, 0, sin(g) * 111), 9, 0xb0a88f, "Cobblestone")
+		local p = Mapa.roda(i)
+		local cf = CFrame.lookAt(p, V3())
+		local giro = math.deg(math.atan2(-p.X, -p.Z)) + 180
+		if i == 1 then
+			portal(p.X, p.Z, giro, r.cor, r.n)
+		else
+			base = cf
+			texto(B(14, 2.6, 0.6, 0, i > 9 and 17 or 19.6, -3, 0x2c2a34, "Wood"), r.n, 0xffe2a0)
+			base = CF()
+		end
+		gatilho(cf, "P" .. i)
 	end
 	-- arena de jogador contra jogador
 	do
 		local c = Mapa.PVP
 		B(70, 1, 70, c.X, 0.2, c.Z, 0xd8bc88, "Sand", "c").Name = "PVP"
-		anelPedras(c.X, c.Z, 38, 22, 9, 0xb09a74, "Sandstone", 0xff5a3a)
+		anelPedras(c.X, c.Z, 38, 22, 9, 0x6a6474, "Slate", 0xff5a3a)
 		for i = 0, 5 do
 			local a = i * math.pi / 3
 			B(0.6, 16, 0.6, c.X + sin(a) * 42, 8, c.Z + cos(a) * 42, 0x5a3a22, "Wood")
 			B(4, 7, 0.3, c.X + sin(a) * 42, 12, c.Z + cos(a) * 42 - 0.5, i % 2 == 0 and 0xb02a2a or 0xd8a83a, "Fabric", nil, 0, math.deg(a), 0, true)
 		end
-	end
-	for i = 0, 25 do
-		local a, d = rnd(0, 6.28), rnd(140, 172)
-		-- sem árvore em cima das duas estradas que saem daqui
-		if math.abs(sin(a + 0.11) * d) > 14 or cos(a) < 0 then
-			if math.abs(cos(a) * d) > 14 or sin(a) > 0 then
-				ARV.carvalho(cos(a) * d, sin(a) * d, rnd(0.9, 1.3))
-			end
-		end
-	end
-	for i = 0, 9 do
-		local a = i * 0.628
-		poste(cos(a) * 62, sin(a) * 62)
 	end
 
 	-- ========== covil do dragão ==========
@@ -567,6 +650,9 @@ function Mapa.construir(pai: Instance)
 	for q in Cont.PICO:gmatch("%S+") do
 		local v = nums(q)
 		np += 1
+		if not fora(v[2], v[3], 30) then
+			continue
+		end
 		local r, h, giro = ROCHA[v[1]], v[4] * 1.15, rnd(0, 120)
 		pico(v[2], v[3], h, giro, r[1], r[2])
 		local a = rnd(0, 6.28)
@@ -582,6 +668,9 @@ function Mapa.construir(pai: Instance)
 		for i = 1, #v - 3, 2 do
 			local a, b = V3(v[i], 0, v[i + 1]), V3(v[i + 2], 0, v[i + 3])
 			local m, d = (a + b) / 2, b - a
+			if not fora(m.X, m.Z, 0) then
+				continue
+			end
 			local w = B(24, 9, d.Magnitude, m.X, -4.3, m.Z, 0x3a9ac8, "Glass", nil, 0, math.deg(math.atan2(d.X, d.Z)), 0, true)
 			w.Name = "Rio"
 			w.Transparency = 0.15
@@ -594,6 +683,9 @@ function Mapa.construir(pai: Instance)
 	end
 	for q in Cont.LAGO:gmatch("%S+") do
 		local v = nums(q)
+		if not fora(v[1], v[2], v[3] * 0.6) then
+			continue
+		end
 		local e = B(v[3] * 2, 9.1, v[3] * 2, v[1], -4.3, v[2], 0x3a9ac8, "Glass", "c", 0, 0, 0, true)
 		e.Name = "Lagoa"
 		e.Transparency = 0.15
@@ -603,17 +695,68 @@ function Mapa.construir(pai: Instance)
 		end
 	end
 	-- estradas e pontes
+	-- a estrada para na entrada de cada reino: dali para dentro o caminho é o do site
+	local beira = {}
+	local function trecho(a: Vector3, b: Vector3)
+		local d = b - a
+		local n = math.max(1, math.ceil(d.Magnitude / 12))
+		local ini: number? = nil
+		for q = 0, n do
+			local p = a + d * (q / n)
+			local ok = fora(p.X, p.Z, 0)
+			if ok and not ini then
+				ini = q
+			end
+			if ini and (not ok or q == n) then
+				local fim = ok and q or q - 1
+				local s = a + d * (ini / n)
+				B(13, 0.5, 13, s.X, 0.04, s.Z, 0x9a7a52, "Ground", "c")
+				if fim > ini then
+					estrada(s, a + d * (fim / n), 13, 0x9a7a52, "Ground")
+				end
+				table.insert(beira, s)
+				table.insert(beira, a + d * (fim / n))
+				ini = nil
+			end
+		end
+	end
 	for _, l in Cont.ESTRADA do
 		local v = nums(l)
 		for i = 1, #v - 3, 2 do
-			estrada(V3(v[i], 0, v[i + 1]), V3(v[i + 2], 0, v[i + 3]), 13, 0x9a7a52, "Ground")
-			B(13, 0.5, 13, v[i], 0.04, v[i + 1], 0x9a7a52, "Ground", "c")
+			trecho(V3(v[i], 0, v[i + 1]), V3(v[i + 2], 0, v[i + 3]))
+		end
+	end
+	for i = 1, #Dados.REINOS do
+		local e = Mapa.ponto(i, V3(0, 0, -Mapa.DENTRO))
+		local mel, md = nil, 420
+		for _, p in beira do
+			if (p - e).Magnitude < md and (p - e).Magnitude > 4 then
+				mel, md = p, (p - e).Magnitude
+			end
+		end
+		if mel then
+			-- contorna o reino em arco, sem cortar a montanha
+			local c = Mapa.lugar(i).Position
+			local g0, g1 = math.atan2(e.X - c.X, e.Z - c.Z), math.atan2(mel.X - c.X, mel.Z - c.Z)
+			local dg = (g1 - g0 + math.pi) % (2 * math.pi) - math.pi
+			local n = math.max(1, math.ceil(math.abs(dg) / 0.12))
+			local ant = e
+			for q = 1, n do
+				local g = g0 + dg * q / n
+				local p = q == n and mel or c + V3(sin(g), 0, cos(g)) * (Mapa.DENTRO + 14)
+				estrada(ant, p, 13, 0x9a7a52, "Ground")
+				B(13, 0.5, 13, p.X, 0.04, p.Z, 0x9a7a52, "Ground", "c")
+				ant = p
+			end
 		end
 	end
 	for q in Cont.PONTE:gmatch("%S+") do
 		local v = nums(q)
 		local a, b = V3(v[1], 0, v[2]), V3(v[3], 0, v[4])
 		local c = (b - a).Magnitude + 14
+		if not fora((v[1] + v[3]) / 2, (v[2] + v[4]) / 2, 0) then
+			continue
+		end
 		base = CFrame.lookAt((a + b) / 2, b)
 		B(16, 1.4, c, 0, 0.1, 0, 0x7a5638, "WoodPlanks")
 		for _, sx in { -7.6, 7.6 } do
@@ -664,22 +807,25 @@ function Mapa.construir(pai: Instance)
 	}
 	for q in Cont.MATA:gmatch("%S+") do
 		local v = nums(q)
-		TIPO[q:sub(1, 1)](v[1], v[2], rnd(0.95, 1.55))
+		if fora(v[1], v[2], 12) then
+			TIPO[q:sub(1, 1)](v[1], v[2], rnd(0.95, 1.55))
+		end
 	end
 	-- vilarejos de beira de estrada
 	for q in Cont.VILA:gmatch("%S+") do
 		local v = nums(q)
+		if not fora(v[1], v[2], 26) then
+			continue
+		end
 		casa(v[1] - 14, v[2], 90, Dados.REINOS[1].casa, 17, 15, 9.6)
 		torre(v[1] + 14, v[2] + 4, 4.6, 26, 0x8a8784, 0x8a4a30, "Cobblestone")
 		poste(v[1], v[2] + 12)
 	end
 	-- Portal das Dez Fases e estábulos
 	nova("Aventura")
-	portal(Mapa.DEZ.X, Mapa.DEZ.Z, 0, 0xff5a3a, "Portal das Dez Fases")
-	base = CF(Mapa.DEZ) * CFrame.Angles(0, rad(22.5), 0)
-	anelPedras(0, 0, 19, 8, 8, 0x6a6474, "Slate", 0xff7a3a)
+	base = CFrame.lookAt(Mapa.DEZ, V3())
+	texto(B(16, 2.6, 0.6, 0, 15, -2.4, 0x2c2a34, "Wood"), "Portal das Dez Fases", 0xffe2a0)
 	base = CF()
-	B(34, 0.7, 34, Mapa.DEZ.X, 0.1, Mapa.DEZ.Z, 0x8a8496, "Cobblestone", "c")
 	local function cavalo(x, z, giro, c, crina)
 		local ant = base
 		base = base * CF(x, 0, z) * CFrame.Angles(0, rad(giro), 0)
@@ -693,7 +839,8 @@ function Mapa.construir(pai: Instance)
 		end
 		base = ant
 	end
-	for q, p in Mapa.ESTABULO do
+	for q = 0, 1 do
+		local p = Lug[q].estabulo
 		base = q == 1 and Mapa.lugar(1) or CF()
 		for _, sx in { -9, 0, 9 } do
 			B(0.9, 10, 0.9, p.X + sx, 5, p.Z - 5, 0x5a3a22, "Wood")
@@ -710,287 +857,230 @@ function Mapa.construir(pai: Instance)
 	-- ========== os reinos ==========
 	for i, r in Dados.REINOS do
 		nova(r.n)
+		monta(i)
+		local L = Lug[i]
 		base = Mapa.lugar(i)
-		local st = r.casa
-		local pedraC = ({ [5] = 0xf0ead8, [6] = 0x9a6a4a, [7] = 0x2c2224, [9] = 0xc8c0a8, [10] = 0xc8dcea })[i] or 0x8a8784
-		-- praça e ruas
-		B(52, 0.6, 52, 0, 0.1, -50, ({ [5] = 0xfaf6ea, [7] = 0x3a2c2a, [8] = 0x4a4458 })[i] or 0xa8a094, i == 5 and "Marble" or "Cobblestone", "c")
-		B(12, 0.5, 60, 0, 0.1, -105, 0x9a8a6e, "Cobblestone")
-		B(9, 0.5, 170, 0, 0.1, 60, 0x8a7452, "Ground")
-		-- casas em volta da praça
-		local n = i == 1 and 9 or 7
-		for c = 0, n - 1 do
-			local a = rad(35 + c * (290 / (n - 1)))
-			local x, z = sin(a) * 66, -50 - cos(a) * 60
-			local g = math.deg(math.atan2(x, z + 50))
-			-- a rua para o fundo do reino passa no meio: ali não vai casa
-			if c ~= (n - 1) / 2 then
-				casa(x, z, g, st, rnd(17, 21), rnd(15, 18), rnd(9.4, 11))
-			end
-		end
-		for c = 0, 5 do
-			local a = c * 1.047 + 0.5
-			poste(sin(a) * 30, -50 + cos(a) * 30, ({ [7] = 0xff7a2a, [8] = 0xff5a7a, [9] = 0x5affea, [10] = 0x9ae4ff })[i])
-		end
-		banca(-40, -44, 90, 0x3a5a8a)
-		banca(42, -40, -90, 0xb04a5a)
-		B(3, 2.4, 1.6, -31, 1.2, -38, 0x3a3e48, "Metal") -- bigorna
-		B(5, 1.2, 1.8, -31, 2.8, -38, 0x4a4e5a, "Metal")
 		-- portal de volta ao centro
-		portal(Mapa.PORTAL.X, Mapa.PORTAL.Z, 0, 0xb07aff, "Região Central")
-		gatilho(base * CF(Mapa.PORTAL), "C" .. i)
-		-- arena do guardião
-		B(88, 0.8, 88, 0, 0.1, Mapa.ARENA.Z, esc(r.chao[2], 0.72), i == 9 and "Sand" or "Slate", "c")
-		anelPedras(0, Mapa.ARENA.Z, 47, 18, 15, pedraC, "Slate", r.cor)
-		-- marco no meio da praça
-		if i == 1 then
-			-- poço
-			B(9, 4, 9, 0, 2, -50, 0x9a968e, "Cobblestone", "c")
-			B(6.4, 4.1, 6.4, 0, 2.05, -50, 0x2a6a9a, "Glass", "c")
-			for _, sx in { -4.4, 4.4 } do
-				B(0.8, 9, 0.8, sx, 6, -50, 0x5a3a22, "Wood")
-			end
-			for _, sx in { -1, 1 } do
-				B(6.6, 0.7, 7, sx * 2.6, 11.4, -50, 0x8a4a30, "WoodPlanks", nil, 0, 0, -sx * 32)
-			end
-			-- castelo atrás da vila
-			local P = 0xb8b4ac
-			muro(-44, 40, -44, 96, 20, P, "Brick")
-			muro(44, 40, 44, 96, 20, P, "Brick")
-			muro(-44, 96, 44, 96, 20, P, "Brick")
-			muro(-44, 40, -9, 40, 20, P, "Brick")
-			muro(9, 40, 44, 40, 20, P, "Brick")
-			B(20, 6, 5, 0, 18, 40, P, "Brick")
-			for _, q in { { -44, 40 }, { 44, 40 }, { -44, 96 }, { 44, 96 } } do
-				torre(q[1], q[2], 7, 32, P, 0x3a5a9a, "Brick", 0xd8a83a)
-			end
-			B(46, 34, 30, 0, 17, 76, esc(P, 1.05), "Brick")
-			torre(-18, 70, 6, 50, P, 0x3a5a9a, "Brick", 0xb02a2a)
-			torre(18, 70, 6, 50, P, 0x3a5a9a, "Brick", 0xb02a2a)
-			torre(0, 84, 8, 62, P, 0x3a5a9a, "Brick", 0xd8a83a)
-			B(9, 13, 1, 0, 6.5, 60.6, 0x5a3a22, "WoodPlanks")
-			for _, sx in { -12, 12 } do
-				B(4, 14, 0.4, sx, 22, 60.6, 0xb02a2a, "Fabric", nil, 0, 0, 0, true)
-				B(4, 1, 0.5, sx, 15, 60.6, 0xd8a83a, "Fabric", nil, 0, 0, 0, true)
-			end
-			-- paliçada e portão
-			for a = 24, 336, 6 do
-				local g = rad(a)
-				local x, z = sin(g) * 112, -26 - cos(g) * 104
-				if z < 30 then
-					local h = 12 + (a % 4)
-					B(11.4, h, 2.4, x, h / 2, z, a % 12 == 0 and 0x7a5432 or 0x6a4628, "Wood", nil, 0, math.deg(math.atan2(x, z + 26)))
-				end
-			end
-			for _, sx in { -13, 13 } do
-				B(6, 22, 6, sx, 11, -128, 0x7a5432, "Wood")
-				B(8, 1.4, 8, sx, 22.6, -128, 0x5a3a22, "WoodPlanks")
-				B(5, 4, 5, sx, 25, -128, 0xd8b050, "WoodPlanks")
-			end
-			B(32, 3, 3, 0, 18, -128, 0x5a3a22, "Wood")
-			local pl = B(16, 4, 0.8, 0, 14.5, -129, 0x4a3018, "WoodPlanks")
-			texto(pl, "BARROVELHO", 0xffe2a0)
-		elseif i == 2 then
-			fogueira(0, -50)
-			for q = 0, 5 do
-				local a = q * 1.047
-				B(1.6, 14, 1.6, sin(a) * 14, 7, -50 + cos(a) * 14, 0xf0e4cc, "SmoothPlastic", nil, 14, math.deg(a) + 180)
-			end
-			B(26, 18, 22, 0, 6, 60, 0x8a7a5a, "Rock", nil, 8, 14, 5)
-			B(10, 10, 2, 0, 4, 47, 0x1c1410, "Slate")
-		elseif i == 3 then
-			B(16, 74, 16, 0, 37, 62, 0x5a4028, "Wood", "c")
-			for q = 0, 6 do
-				local a = q * 0.9
-				B(40, 40, 40, sin(a) * 20, 78 + (q % 2) * 12, 62 + cos(a) * 20, q % 2 == 0 and 0x2f8a4a or 0x3a9a58, "LeafyGrass", "e", 0, 0, 0, true)
-				B(5, 10, 14, sin(a) * 10, 3, 62 + cos(a) * 10, 0x5a4028, "Wood", "w", 0, math.deg(a) + 180)
-				luz(B(2, 2, 2, sin(a) * 12, 24 + q * 5, 62 + cos(a) * 12, 0xb8ff8a, "Neon", "e", 0, 0, 0, true), 0xb8ff8a, 20, 1)
-			end
-			cristal(0, -50, 1.4, 0x8affb0)
-		elseif i == 4 then
-			B(70, 52, 30, 0, 22, 84, 0x6a6662, "Slate", nil, -8, 0, 0)
-			B(16, 20, 4, 0, 10, 66, 0x2a2420, "Slate")
-			for _, sx in { -10, 10 } do
-				B(5, 24, 6, sx, 12, 65, 0xc89a4a, "Metal")
-				luz(B(2.4, 3, 2.4, sx, 25, 65, 0xff9a3a, "Neon", nil, 0, 0, 0, true), 0xff9a3a, 30, 1.8)
-			end
-			B(26, 4, 7, 0, 25, 65, 0xc89a4a, "Metal")
-			B(9, 5, 5, 0, 2.5, -50, 0x3a3e48, "Metal")
-			B(14, 3, 6, 0, 6.4, -50, 0x5a606e, "Metal")
-			B(1.4, 14, 1.4, 6, 12, -50, 0x7a4e2a, "Wood", nil, 0, 0, 24)
-			B(7, 4.4, 4.4, 3.2, 18.4, -50, 0x8a909c, "Metal", nil, 0, 0, 24)
-		elseif i == 5 then
-			for q = 0, 11 do
-				local a = q * 0.5236
-				B(3, 26, 3, sin(a) * 30, 13, 66 + cos(a) * 30, 0xfaf6ea, "Marble", "c")
-				B(4.4, 1.6, 4.4, sin(a) * 30, 26.6, 66 + cos(a) * 30, 0xe8c050, "Metal", "c")
-			end
-			B(68, 3, 68, 0, 28.6, 66, 0xfaf6ea, "Marble", "c")
-			for q = 0, 5 do
-				local w = 58 - q * 10
-				B(w, 4, w, 0, 31 + q * 4, 66, q % 2 == 0 and 0xe8c050 or 0xf0d070, "Metal", "c")
-			end
-			luz(B(6, 6, 6, 0, 12, 66, 0xfff0b0, "Neon", "e", 0, 0, 0, true), 0xfff0b0, 50, 2)
-			for q = 0, 8 do
-				local a = q * 0.7
-				local y = 34 + (q % 4) * 11
-				B(26, 5, 20, sin(a) * 150, y, cos(a) * 150, 0xffffff, "Foil", nil, 0, q * 40, 0, true).Transparency = 0.2
-				B(18, 9, 16, sin(a) * 150 + 5, y + 3, cos(a) * 150, 0xffffff, "Foil", nil, 0, q * 40 + 20, 0, true).Transparency = 0.2
-			end
-			B(8, 12, 8, 0, 6, -50, 0xe8c050, "Metal", "c")
-			B(5, 9, 5, 0, 15, -50, 0xfaf6ea, "Marble", "c")
-			luz(B(5, 5, 5, 0, 22, -50, 0xffe89a, "Neon", "e"), 0xffe89a, 40, 1.8)
-		elseif i == 6 then
-			for q = 0, 6 do
-				local w = 110 - q * 14
-				B(w, 12, w, -40, q * 11, 78, q % 2 == 0 and 0x6a4a3a or 0x5a3c30, "Basalt", "c")
-			end
-			B(20, 3, 20, -40, 72.6, 78, 0xff6a1a, "Neon", "c")
-			for q = 0, 2 do
-				B(5, 70, 2, -40 + sin(q * 2) * 32, 34, 78 + cos(q * 2) * 32, 0xff7a2a, "CrackedLava", nil, -26, math.deg(q * 2), 0, true)
-			end
-			for q = 0, 6 do
-				B(3.4 - q * 0.3, 16, 3.4 - q * 0.3, 44 + (q % 2) * 8, 8, 40 + q * 8, 0xf0e4cc, "SmoothPlastic", nil, 0, 0, q % 2 == 0 and -22 or 22)
-			end
-			fogueira(0, -50, 0xff6a2a)
-		elseif i == 7 then
-			for q = 0, 11 do
-				local a, d = rnd(0, 6.28), rnd(120, 250)
-				local l = B(rnd(18, 34), 0.7, rnd(16, 30), cos(a) * d, 0.05, sin(a) * d, 0xff6a1a, "CrackedLava", nil, 0, q * 33)
-				l.Name = "Lava"
-				luz(l, 0xff6a1a, 24, 1)
-			end
-			torre(-24, 74, 8, 58, 0x3a2826, 0xa02a1a, "Basalt", 0xff5a1a)
-			torre(24, 74, 8, 58, 0x3a2826, 0xa02a1a, "Basalt", 0xff5a1a)
-			B(44, 38, 20, 0, 19, 80, 0x3a2826, "Basalt")
-			B(12, 18, 2, 0, 9, 69.6, 0xff5a1a, "Neon")
-			for q = -2, 2 do
-				B(3, 16, 3, q * 9, 44, 80, 0x241a18, "Basalt", nil, 0, 45, q * 6)
-			end
-			fogueira(0, -50, 0xff4a1a)
-		elseif i == 8 then
-			B(40, 44, 26, 0, 22, 84, 0x3a3448, "Brick")
-			for _, q in { { -24, 74, 66 }, { 24, 74, 58 }, { 0, 92, 82 } } do
-				torre(q[1], q[2], 7, q[3], 0x3a3448, 0x5a1a2a, "Brick", 0x8a1a2a)
-			end
-			B(10, 14, 1, 0, 7, 70.6, 0x241a20, "WoodPlanks")
-			luz(B(9, 9, 0.8, 0, 28, 70.5, 0xd02a4a, "Neon", nil, 0, 0, 45), 0xd02a4a, 40, 1.6)
-			for q = 0, 13 do
-				B(3, 5, 1, -90 + (q % 5) * 11, 2.2, 30 + math.floor(q / 5) * 14, 0x7a7888, "Slate", nil, rnd(-8, 8), rnd(-14, 14), rnd(-6, 6))
-			end
-			B(10, 3, 10, 0, 1.5, -50, 0x4a4458, "Brick", "c")
-			B(7, 3.1, 7, 0, 1.55, -50, 0xa01a2a, "Glass", "c")
-		elseif i == 9 then
-			for _, q in { { -110, 40, 90 }, { 120, 30, 80 }, { 60, 80, 60 } } do
-				local a = B(q[3], 10, q[3], q[1], -4.7, q[2], 0x3ab0d8, "Glass", "c", 0, 0, 0, true)
-				a.Name = "Lagoa"
-				a.Transparency = 0.2
-			end
-			for q = 0, 5 do
-				local w = 34 - q * 5
-				B(w, 8, w, 0, 4 + q * 7.4, 66, q % 2 == 0 and 0xd8f0ec or 0xf0b0b8, "Limestone", "c", 0, 0, 0)
-			end
-			luz(B(6, 6, 6, 0, 50, 66, 0x5affea, "Neon", "e"), 0x5affea, 60, 2)
-			B(10, 3, 10, 0, 1.5, -50, 0xd8f0ec, "Limestone", "c")
-			B(6, 6, 6, 0, 6, -50, 0xf8f0ff, "Neon", "e")
-		elseif i == 10 then
-			B(18, 24, 60, 0, 10, 74, 0x7a5638, "WoodPlanks")
-			for _, sx in { -1, 1 } do
-				B(22, 1.6, 66, sx * 7, 26, 74, 0xe6f0f6, "Snow", nil, 0, 0, -sx * 52)
-				B(1.4, 12, 1.4, sx * 4, 40, 42, 0x7a5638, "Wood", nil, 0, 0, -sx * 26)
-			end
-			B(8, 11, 1, 0, 5.5, 43.6, 0x4a3018, "WoodPlanks")
-			fogueira(0, -50, 0x6ac8ff)
-			for q = 0, 9 do
-				local a, d = rnd(0, 6.28), rnd(150, 250)
-				cristal(cos(a) * d, sin(a) * d, rnd(1.2, 2.4), 0x9ae4ff)
-			end
-		elseif i == 11 then
-			-- trono e machado de gigante
-			B(40, 12, 30, 0, 6, 84, 0x7a6e60, "Slate")
-			B(40, 60, 8, 0, 34, 98, 0x7a6e60, "Slate")
-			for _, sx in { -17, 17 } do
-				B(7, 22, 26, sx, 22, 84, 0x6a5e52, "Slate")
-			end
-			B(4, 90, 4, -74, 38, 30, 0x5a4028, "Wood", nil, 0, 0, 24)
-			B(4, 34, 26, -92, 74, 30, 0x9aa0ac, "Metal", nil, 0, 0, 24)
-			fogueira(0, -50)
-			for q = 0, 7 do
-				local a = q * 0.785 + 0.2
-				B(46, 90 + (q % 3) * 26, 40, cos(a) * 262, 26, sin(a) * 262, 0x7a7468, "Rock", nil, 12, -math.deg(a) + 90, (q % 2) * 10 - 5)
-				B(26, 16, 24, cos(a) * 262, 78 + (q % 3) * 14, sin(a) * 262, 0xf0f6fa, "Snow", nil, 12, -math.deg(a) + 90, 0)
+		base = base * CF(0, L.portal.Y, 0)
+		portal(L.portal.X, L.portal.Z, 0, 0xb07aff, "Região Central")
+		base = Mapa.lugar(i)
+		gatilho(base * CF(L.portal), "C" .. i)
+		-- arena do guardião, onde o site não tem uma
+		if L.anel then
+			base = base * CF(0, L.arena.Y, 0)
+			B(72, 4, 72, L.arena.X, -1.6, L.arena.Z, esc(r.chao[2], 0.72), "Slate", "c")
+			anelPedras(L.arena.X, L.arena.Z, 38, 16, 13, i == 10 and 0xb8d8ec or 0x8a8784, "Slate", r.cor)
+			base = Mapa.lugar(i)
+		end
+		-- bancas de quem o site não tem
+		for id in L.banca or {} do
+			local p = L.npc[id]
+			base = Mapa.lugar(i) * CF(0, p.Y, 0)
+			banca(p.X, p.Z + 4.6, 180, id == "ferreiro" and 0x3a5a8a or 0xb04a5a)
+			if id == "ferreiro" then
+				B(3, 2.4, 1.6, p.X + 4, 1.2, p.Z - 1, 0x3a3e48, "Metal")
+				B(5, 1.2, 1.8, p.X + 4, 2.8, p.Z - 1, 0x4a4e5a, "Metal")
 			end
 		end
-		-- torre de quinze andares
+		-- fogueira e bandeira nos acampamentos
+		for q, c in L.campos do
+			base = Mapa.lugar(i) * CF(c)
+			if q % 2 == 1 and i ~= 9 then
+				fogueira(0, 0, ({ [8] = 0x9a5aff, [10] = 0x6ac8ff })[i])
+			end
+			B(1, 11, 1, 9, 3.5, 7, 0x4a3422, "Wood")
+			B(4, 3, 0.2, 11, 7.4, 7, 0x8a1c1c, "Fabric", nil, 0, 0, 0, true)
+		end
+		-- torre de quinze andares, onde o site não tem uma
 		local tq = Dados.TORRES[i]
 		if tq then
-			local ant = base
 			base = Mapa.TORRE(i)
 			local t = tq.tm
-			torre(0, 0, 11, 92, t[2], esc(t[1], 0.8), t[4], r.cor)
-			for q = 1, 4 do
-				B(24.6, 1.6, 24.6, 0, q * 18, 0, esc(t[2], 0.78), t[4], "c")
-				for w = 0, 3 do
-					local a = w * 1.571 + q * 0.5
-					B(1.8, 4, 0.6, sin(a) * 11, q * 18 - 8, cos(a) * 11, t[3], "Neon", nil, 0, math.deg(a), 0, true)
+			if L.torreG then
+				torre(0, 0, 11, 92, t[2], esc(t[1], 0.8), t[4], r.cor)
+				for q = 1, 4 do
+					B(24.6, 1.6, 24.6, 0, q * 18, 0, esc(t[2], 0.78), t[4], "c")
+					for w = 0, 3 do
+						local a = w * 1.571 + q * 0.5
+						B(1.8, 4, 0.6, sin(a) * 11, q * 18 - 8, cos(a) * 11, t[3], "Neon", nil, 0, math.deg(a), 0, true)
+					end
 				end
-			end
-			B(9, 12, 3, 0, 6, -10.6, esc(t[1], 0.7), t[4])
-			luz(B(6, 9, 0.6, 0, 4.6, -12.2, t[3], "Neon", nil, 0, 0, 0, true), t[3], 26, 1.4)
-			texto(B(15, 2.8, 0.6, 0, 13.6, -12.2, 0x2c2a34, "Wood"), tq.n, 0xffe2a0)
-			B(18, 0.8, 12, 0, 0.2, -14, esc(t[1], 1.1), "Cobblestone")
-			base = ant
-		end
-		-- morros nas bordas, árvores e pedras longe das ruas
-		for q = 0, 7 do
-			local a = q * 0.785 + 0.39
-			local d = rnd(222, 262)
-			local x, z = cos(a) * d, sin(a) * d
-			if not (math.abs(x) < 70 and (z > 120 or z < -120)) then
-				local t = rnd(90, 130)
-				local m = B(t, t, t, x, -t * 0.41, z, esc(r.chao[2], 0.94), r.chao[1], "e")
-				m.Name = "Morro"
+				B(9, 12, 3, 0, 6, -10.6, esc(t[1], 0.7), t[4])
+				luz(B(6, 9, 0.6, 0, 4.6, -12.2, t[3], "Neon", nil, 0, 0, 0, true), t[3], 26, 1.4)
+				texto(B(15, 2.8, 0.6, 0, 13.6, -12.2, 0x2c2a34, "Wood"), tq.n, 0xffe2a0)
+				B(18, 0.8, 12, 0, 0.2, -14, esc(t[1], 1.1), "Cobblestone")
+			else
+				-- placa na frente do Porteiro da Torre
+				B(0.6, 7, 0.6, -5, 3.5, -12, 0x4a3422, "Wood")
+				B(0.6, 7, 0.6, 5, 3.5, -12, 0x4a3422, "Wood")
+				texto(B(12, 2.6, 0.6, 0, 8, -12, 0x2c2a34, "Wood"), tq.n, 0xffe2a0)
 			end
 		end
-		local feitas, tent = 0, 0
-		local alvo = i == 3 and 46 or i == 5 and 26 or 38
-		while feitas < alvo and tent < 400 do
-			tent += 1
-			local a, d = rnd(0, 6.283), math.sqrt(rnd()) * 272
-			local x, z = cos(a) * d, sin(a) * d
-			local ok = math.abs(x) > 16 and (x * x + (z + 40) ^ 2) > 118 ^ 2 and (x * x + (z - 200) ^ 2) > 64 ^ 2 and not (math.abs(x) < 104 and z > 0 and z < 130)
-			for _, c in Mapa.CAMPOS do
-				if (x - c.X) ^ 2 + (z - c.Z) ^ 2 < 26 ^ 2 then
-					ok = false
-				end
-			end
-			if (x - Mapa.PORTAL.X) ^ 2 + (z - Mapa.PORTAL.Z) ^ 2 < 24 ^ 2 then
-				ok = false
-			end
-			if ok then
-				feitas += 1
-				if feitas % 3 == 0 and i ~= 7 and i ~= 6 and i ~= 10 then
-					moita(x + 9, z + 5, rnd(0.9, 1.5), ({ [2] = 0x8aa040, [3] = 0x2f7a44, [5] = 0xe8bc4a, [8] = 0x3a3450, [9] = 0x3ab09a })[i] or 0x4f8f3a, ({ [3] = 0xb8d0ff, [8] = 0xb01a3a, [9] = 0xf07a8a })[i] or 0xf0e0a0)
-				end
-				if feitas % 5 == 0 then
-					pedra(x, z, rnd(0.8, 1.7), pedraC, "Slate")
-				else
-					ARV[r.arv](x, z, rnd(0.8, 1.35))
-				end
-			end
-		end
-		-- tendas e fogueira nos acampamentos
-		for q, c in Mapa.CAMPOS do
-			if q % 2 == 1 and i ~= 5 and i ~= 9 then
-				fogueira(c.X, c.Z, ({ [8] = 0x9a5aff, [10] = 0x6ac8ff })[i])
-			end
-			B(1, 9, 1, c.X + 13, 4.5, c.Z + 9, 0x4a3422, "Wood")
-			B(4, 3, 0.2, c.X + 15, 7.4, c.Z + 9, 0x8a1c1c, "Fabric", nil, 0, 0, 0, true)
+		-- Thalassia fica no fundo do mar: a água é um teto de vidro azul
+		if i == 9 then
+			base = Mapa.lugar(i)
+			local w = B(560, 0.6, 560, 0, 32.5, 0, 0x1c86b0, "Glass", "c", 0, 0, 0, true)
+			w.Transparency = 0.55
+			w.CastShadow = false
+			w.Name = "Superficie"
 		end
 	end
 	base = CF()
 	raiz.Parent = pai
 	return raiz
+end
+
+-- esculpe o relevo de cada reino, igual ao do site: vales, montanhas, ilhas no céu, caverna e fundo do mar
+local LETRA: any = {
+	g = "Grass", l = "LeafyGrass", G = "Ground", M = "Mud", s = "Sand", S = "Sandstone", r = "Rock", L = "Slate", b = "Basalt", a = "Asphalt",
+	c = "Cobblestone", p = "Pavement", v = "CrackedLava", i = "Glacier", I = "Ice", n = "Snow", t = "Salt", C = "Concrete", k = "Limestone",
+}
+local TINTA = {
+	Grass = 0x609242, LeafyGrass = 0x3a7a42, Limestone = 0xe8e0c8, Basalt = 0x462e2a, Ground = 0xceb454, Sandstone = 0x8e644a,
+	Mud = 0xa87848, Slate = 0x6a5042, Asphalt = 0x545064, Sand = 0xd8c498, Rock = 0x7a7466, Snow = 0xebf3fa,
+	Cobblestone = 0xb0a48e, Pavement = 0x7a747a, Concrete = 0x4e4a46, CrackedLava = 0xff6a1a, Glacier = 0xb8d8ea, Ice = 0xc4e4f2, Salt = 0xeef2fa,
+}
+-- pinta o chão com as cores de um reino do site (nil: cores do continente). Cada jogador vê a do reino em que está.
+function Mapa.pinta(T: Terrain, i: number?)
+	local c = {}
+	for n, v in TINTA do
+		c[n] = v
+	end
+	if i then
+		for k, v in relevo(i).cor do
+			c[LETRA[k]] = v
+		end
+	end
+	local a = i and ({ [8] = 0x1c2638, [10] = 0x8cc8e0, [11] = 0x3a5a6a, [2] = 0x2a78a8 })[i] or 0x2680a8
+	T.WaterColor = Color3.fromRGB(math.floor(a / 65536), math.floor(a / 256) % 256, a % 256)
+	for n, v in c do
+		T:SetMaterialColor((Enum.Material :: any)[n], Color3.fromRGB(math.floor(v / 65536), math.floor(v / 256) % 256, v % 256))
+	end
+end
+function Mapa.relevo(T: Terrain)
+	local M: any = {}
+	for k, n in LETRA do
+		M[k] = (Enum.Material :: any)[n]
+	end
+	local AR, AGUA = Enum.Material.Air, Enum.Material.Water
+	-- letra do continente em cada quadrado
+	local cont = {}
+	Mapa.chao(function(k, i, j, w, h)
+		local m = Mapa.SOLO[k][1]
+		m = (Enum.Material :: any)[m == "Marble" and "Limestone" or m]
+		for a = i, i + w - 1 do
+			for b = j, j + h - 1 do
+				cont[a * 1000 + b] = m
+			end
+		end
+	end)
+	local lug = {}
+	for i = 0, #Dados.REINOS do
+		local c = i == 0 and CF() or Mapa.lugar(i)
+		lug[i] = { p = c.Position, d = c.RightVector, t = -c.LookVector, r = relevo(i), i = i, raio = i == 0 and Mapa.CENTRO or 336 }
+	end
+	-- blocos de 64 passos que encostam em algum reino
+	local blocos, feito = {}, {}
+	for i = 0, #lug do
+		local q = lug[i]
+		local n = math.ceil(q.raio / 64)
+		for a = math.floor(q.p.X / 64) - n, math.floor(q.p.X / 64) + n do
+			for b = math.floor(q.p.Z / 64) - n, math.floor(q.p.Z / 64) + n do
+				local dx, dz = math.max(0, math.abs(a * 64 + 32 - q.p.X) - 32), math.max(0, math.abs(b * 64 + 32 - q.p.Z) - 32)
+				if dx * dx + dz * dz < q.raio * q.raio and not feito[a * 1000 + b] then
+					feito[a * 1000 + b] = true
+					table.insert(blocos, { a * 64, b * 64 })
+				end
+			end
+		end
+	end
+	local rel = os.clock()
+	local BAIXO = -32
+	for _, bl in blocos do
+		-- cada coluna: altura, material, água, pedra em cima (de, até), chão de baixo da ilha
+		local col = table.create(256)
+		local alto = 4
+		for a = 0, 15 do
+			for b = 0, 15 do
+				local x, z = bl[1] + a * 4 + 2, bl[2] + b * 4 + 2
+				local mel, md = nil, 1e9
+				for i = 0, #lug do
+					local q = lug[i]
+					local d = (x - q.p.X) ^ 2 + (z - q.p.Z) ^ 2
+					if d < q.raio * q.raio and d < md then
+						mel, md = q, d
+					end
+				end
+				local terra = cont[math.floor((x - Cont.X0) / Cont.LADO) * 1000 + math.floor((z - Cont.Z0) / Cont.LADO)]
+				local c: any = terra and { h = 0, m = terra } or { h = -19, m = M.s, agua = -3 }
+				if mel then
+					md = math.sqrt(md)
+					local w = math.clamp((336 - md) / 44, 0, 1)
+					w = w * w * (3 - 2 * w)
+					if terra or w > 0.5 then
+						local dx, dz = x - mel.p.X, z - mel.p.Z
+						local lx, lz = dx * mel.d.X + dz * mel.d.Z, dx * mel.t.X + dz * mel.t.Z
+						local r = mel.r
+						local h, e = altura(r, lx, lz)
+						local m = M[r.m:sub(e, e)]
+						if r.tipo == "ilha" then
+							c = { h = 0, m = M.t }
+							if h > 10 and w > 0.6 then
+								c.de, c.ate, c.mt = h - 6, h, m
+							end
+						else
+							c = { h = h * w, m = (w < 0.4 and terra) or m, agua = w > 0.6 and r.agua or nil }
+							local rr = md / 2.5
+							if r.tipo == "caverna" and rr < 123 then
+								-- a montanha oca: teto da caverna por dentro, pedra e neve por fora
+								local teto = rr < 107 and (math.sqrt(1 - (rr / 109) ^ 2) * 52 - 1) * 2.5 or 0
+								if math.abs(lx) < 21 and lz < -190 then
+									teto = math.max(teto, 27)
+								end
+								c.de, c.ate, c.mt = math.max(teto, c.h - 4), (math.sqrt(1 - (rr / 124) ^ 2) * 56 + 5) * 2.5, M.C
+							end
+						end
+					end
+				end
+				alto = math.max(alto, c.h, c.ate or 0)
+				col[a * 16 + b + 1] = c
+			end
+		end
+		local ny = math.ceil((alto - BAIXO) / 4) + 1
+		local ms, os_ = table.create(16), table.create(16)
+		for a = 1, 16 do
+			local mx, ox = table.create(ny), table.create(ny)
+			for y = 1, ny do
+				mx[y], ox[y] = table.create(16, AR), table.create(16, 0)
+			end
+			for b = 1, 16 do
+				local c = col[(a - 1) * 16 + b]
+				for y = 1, ny do
+					local y0 = BAIXO + (y - 1) * 4
+					local o = math.clamp((c.h - y0) / 4, 0, 1)
+					local m = c.m
+					if c.de and y0 + 4 > c.de and y0 < c.ate then
+						local o2 = math.min(1, (c.ate - y0) / 4, (y0 + 4 - c.de) / 4)
+						if o2 > o then
+							o, m = o2, (c.mt == M.C and y0 > c.ate - 7 and c.ate > 84) and M.n or c.mt
+						end
+					end
+					if o < 0.4 and c.agua and y0 < c.agua then
+						o, m = math.clamp((c.agua - y0) / 4, 0.05, 1), AGUA
+					end
+					if o > 0.02 then
+						mx[y][b], ox[y][b] = m, o
+					end
+				end
+			end
+			ms[a], os_[a] = mx, ox
+		end
+		T:WriteVoxels(Region3.new(V3(bl[1], BAIXO, bl[2]), V3(bl[1] + 64, BAIXO + ny * 4, bl[2] + 64)), 4, ms, os_)
+		if os.clock() - rel > 0.012 then
+			task.wait()
+			rel = os.clock()
+		end
+	end
 end
 
 -- troca o chão de peças pelo terreno de verdade do Roblox (relevo macio, água e grama)
@@ -1000,13 +1090,7 @@ function Mapa.terreno(mapa: Instance, T: Terrain)
 		local n = p.Material.Name
 		return (Enum.Material :: any)[TROCA[n] or n]
 	end
-	for n, c in {
-		Grass = 0x609242, LeafyGrass = 0x3a7a42, Limestone = 0xe8e0c8, Basalt = 0x462e2a, Ground = 0xceb454, Sandstone = 0x8e644a,
-		Mud = 0xb8743a, Slate = 0x6a4c40, Asphalt = 0x4a4460, Sand = 0xe0ca94, Rock = 0x86807a, Snow = 0xebf3fa,
-	} do
-		T:SetMaterialColor((Enum.Material :: any)[n], Color3.fromRGB(math.floor(c / 65536), math.floor(c / 256) % 256, c % 256))
-	end
-	T.WaterColor = Color3.fromRGB(38, 128, 168)
+	Mapa.pinta(T)
 	T.WaterTransparency = 0.62
 	T.WaterReflectance = 0.85
 	T.WaterWaveSize = 0.18
@@ -1038,6 +1122,7 @@ function Mapa.terreno(mapa: Instance, T: Terrain)
 		end
 		fim(p)
 	end
+	Mapa.relevo(T)
 	local agua = {}
 	for _, p in mapa:GetDescendants() do
 		if p:IsA("BasePart") then

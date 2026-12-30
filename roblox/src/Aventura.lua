@@ -1155,7 +1155,7 @@ return function(S: any)
 	local fornos = {}
 	for _, q in Mapa.moradores() do
 		if q[2] == "ferreiro" then
-			table.insert(fornos, q[1] == 0 and q[5] or Mapa.ponto(q[1], q[5]))
+			table.insert(fornos, Mapa.ponto(q[1], q[5]))
 		end
 	end
 	local function semForja(pl, p): string?
@@ -1564,12 +1564,9 @@ return function(S: any)
 	-- ===================== COISAS NO CHÃO E PEDIDOS =====================
 	local achados = {}
 	for k, q in Dados.PEDIDOS do
-		local rnd = Random.new(k * 77)
 		for i = 1, 9 do
-			local a = i * 0.698 + rnd:NextNumber() * 0.4
-			local d = 125 + rnd:NextNumber() * 45
-			local pos = Mapa.ponto(k, V3(math.cos(a) * d, 2.2, math.sin(a) * d))
-			local g = peca(fCoisa, V3(1.5, 1.5, 1.5), CF(pos) * CFrame.Angles(0.8, a, 0.6), q.cor, "Neon", nil, true)
+			local pos = Mapa.ponto(k, Mapa.L[k].solto[i])
+			local g = peca(fCoisa, V3(1.5, 1.5, 1.5), CF(pos) * CFrame.Angles(0.8, i, 0.6), q.cor, "Neon", nil, true)
 			g.Name = "Achado"
 			table.insert(achados, { p = g, k = k, pos = pos, t = 0 })
 		end
@@ -1690,9 +1687,9 @@ return function(S: any)
 		elseif faz == "hora" then
 			S.hora((S.hora() + 6) % 24)
 		elseif faz == "ir" and type(v) == "number" and Dados.REINOS[v] then
-			S.teleporta(pl, c, CF(Mapa.ponto(v, V3(0, 4, -84))))
+			S.teleporta(pl, c, CF(Mapa.chaoEm(v, Mapa.L[v].portal + V3(0, 0, 13)) + V3(0, 5, 0)))
 		elseif faz == "chefe" and type(v) == "number" and Dados.REINOS[v] then
-			S.teleporta(pl, c, CF(Mapa.ponto(v, Mapa.ARENA - V3(0, -4, 34))))
+			S.teleporta(pl, c, CF(Mapa.loc(v, "arena") + V3(0, 5, 24)))
 		elseif faz == "raca" and Dados.RACAS[v] then
 			p.raca, p.maxAte = v, 0
 			S.aplicaCorpo(pl)
