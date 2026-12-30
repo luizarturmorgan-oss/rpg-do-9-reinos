@@ -11,7 +11,7 @@ module.exports=function(i,o={}){const J=JSON.parse(fs.readFileSync(__dirname+'/f
  const tri=(a,b,c,esp,cor,mat)=>{let ab=sub(b,a),ac=sub(c,a),bc=sub(c,b),A=dot(ab,ab),B=dot(ac,ac),C=dot(bc,bc);if(A>B&&A>C){[c,a]=[a,c];}else if(B>C&&B>A){[a,b]=[b,a];}ab=sub(b,a);ac=sub(c,a);bc=sub(c,b);const X=un(cr(ac,ab)),Y=un(cr(bc,X)),Z=un(bc),h=Math.abs(dot(ab,Y));poe('w',[esp,h,Math.abs(dot(ab,Z))],V(a,ab,0.5),X,Y,Z,cor,mat);const m=s=>s.map(v=>-v);poe('w',[esp,h,Math.abs(dot(ac,Z))],V(a,ac,0.5),m(X),Y,m(Z),cor,mat);};
  const TX=J.tx;
  J.out.forEach(q=>{const[kd,f,bb,c0,m,src]=q;if(/T/.test(kd)&&!/shader/.test(kd)&&!o.vidro)return;if(f[0]==='F'&&/M$/.test(kd))return;if(c0<0&&!/shader/.test(kd))return;
-  let c=c0<0?(o.sh||0xb07aff):c0;if(kd==='lisoM'&&f[0]==='D'&&c===0xffffff)c=i===0?0x5a4a86:0x57525e;const base=kd.replace(/[TM]/g,'');if(TX[base]){const t=TX[base];c=((c>>16)*t[0]/255&255)<<16|((c>>8&255)*t[1]/255&255)<<8|((c&255)*t[2]/255&255);}
+  let c=c0<0?(o.sh||0xb07aff):c0;if(kd==='lisoM'&&f[0]==='D'&&c===0xffffff)c=i===0?0x5a4a86:i===10?0xa4dcf4:0x57525e;const base=kd.replace(/[TM]/g,'');if(TX[base]){const t=TX[base];c=((c>>16)*t[0]/255&255)<<16|((c>>8&255)*t[1]/255&255)<<8|((c&255)*t[2]/255&255);}
   if(src===2&&f[0]==='M'&&gr[f[2]]>170){const n=f[2];gc[n]=(gc[n]||0)+1;if(gc[n]%Math.ceil(gr[n]/170))return;}
   const ax=[[m[0],m[1],m[2]],[m[4],m[5],m[6]],[m[8],m[9],m[10]]],sc=ax.map(len);let[X,Y,Z]=ax.map(un);if(dot(cr(X,Y),Z)<0)Z=Z.map(v=>-v);
   const T=(x,y,z)=>[m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]];

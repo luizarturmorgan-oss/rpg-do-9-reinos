@@ -6,6 +6,7 @@ local Mapa = require(script.Parent.Mapa)
 local Efeitos = require(script.Parent.Efeitos)
 local Camera = require(script.Parent.Camera)
 local Luz = require(script.Parent.Luz)
+local Musica = require(script.Parent.Musica)
 local E = require(script.Parent.Estilo)
 local Boneco = require(script.Parent.Boneco)
 local hx = Dados.hx
@@ -16,12 +17,12 @@ local eu = Players.LocalPlayer
 local MEIO = { TextXAlignment = Enum.TextXAlignment.Center }
 
 local NOVID = {
-	{ "🗺️", "Os reinos do site chegaram", "Vilas, castelos, vulcão, floresta e cidade no mar, copiados da versão de PC" },
-	{ "📜", "Menus novos", "Perfil, árvore de habilidades, missões, honra, mapa e guia" },
-	{ "⚔️", "Arsenal: 12 tipos de arma", "Garras, katana, lança, foice, marreta… Fale com um ferreiro" },
-	{ "💥", "Golpe forte e carregado", "Sem escudo na mão, segure Defender" },
-	{ "🏔️", "Jotunheim, o Reino dos Gigantes", "Um arco de pedra na Região Central leva até lá" },
-	{ "🧠", "Chefes mais espertos", "Eles fazem combos e cansam. Quebre a postura!" },
+	{ "🌀", "11 masmorras com baús", "Portais pequenos em cada reino. O baú grande guarda armas raras" },
+	{ "🔨", "A obra da Torre de Valdoria", "Ela está em ruínas. Ajude o Mestre Prumo a levantar tudo" },
+	{ "⚜️", "Evolução: Paladino", "O Berserker que protege a chama ganha três técnicas de luz" },
+	{ "🧪", "A Bruxa troca raça e classe", "Traga os itens dos guardiões das torres e beba a poção" },
+	{ "🎬", "O fim da história", "Um final novo, e depois dele o mapa inteiro é seu" },
+	{ "🐇", "Reinos mais vivos", "Carroças na estrada, bichos no mato, fumaça nos vulcões" },
 }
 
 -- escolhe de que lado a câmera olha o personagem: o mais livre
@@ -232,6 +233,29 @@ function M.monta(U: any)
 			texto(linha(28), (v >= 15 and "🌟 " or "🗼 ") .. Dados.TORRES[k].n .. ": " .. v .. "/15", UO(10, 0), U2(1, -20, 1, 0), 13, v >= 15 and 0xffe08a or nil)
 		end
 		texto(linha(28), "🌀 Portal das Dez Fases: " .. e.fases .. "/10", UO(10, 0), U2(1, -20, 1, 0), 13)
+		local ob = Dados.OBRA[e.obra and e.obra.s or 0]
+		tit("A Torre de Valdoria")
+		texto(linha(30), Dados.obraPronta(e) and "✓ A torre está de pé" or ob and ob.ic .. " " .. ob.t .. " (" .. Dados.obraFeito(e) .. "/" .. ob.q .. ")" or "Fale com o Mestre Prumo, nas ruínas de Valdoria", UO(10, 0), U2(1, -20, 1, 0), 13, Dados.obraPronta(e) and 0xc8e0a8 or nil)
+		tit("🌀 Masmorras")
+		for _, q in Dados.MASM do
+			local v = e.mas[q.id]
+			texto(linha(28), (v and "✓ " or "· ") .. q.n .. " · " .. (q.k == 0 and "Região Central" or Dados.REINOS[q.k].n) .. " · Maestria " .. q.rec, UO(10, 0), U2(1, -20, 1, 0), 13, v and 0xc8e0a8 or nil)
+		end
+		tit("Caçada das Raças")
+		for k = 2, 9 do
+			local q = Dados.RELQ[k]
+			local s = {}
+			for a, it in q.it do
+				s[a] = (e.itr[k .. "_" .. a] and "✔ " or "✘ ") .. it[2]
+			end
+			texto(linha(28), Dados.RACAS[q.r].ic .. " " .. Dados.RACAS[q.r].n .. ": " .. table.concat(s, " · "), UO(10, 0), U2(1, -20, 1, 0), 12)
+		end
+		if e.classe == "guerreiro" then
+			tit("⚜️ Evolução: Paladino")
+			for _, q in Dados.reqPaladino(e) do
+				texto(linha(26), (q[2] and "✔ " or "✘ ") .. q[1] .. (q[2] and "" or " (" .. q[3] .. ")"), UO(10, 0), U2(1, -20, 1, 0), 13, q[2] and 0xc8e0a8 or nil)
+			end
+		end
 		tit("Lembranças")
 		if #e.lembra == 0 then
 			texto(linha(30), "Você ainda não lembra de nada. Comece falando com o Chefe da Aldeia.", UO(10, 0), U2(1, -20, 1, 0), 13)
@@ -315,10 +339,11 @@ function M.monta(U: any)
 	end
 
 	-- ========== configurações ==========
-	local cfg = { som = 0.8, mouse = 0.5, inv = false, graf = 3 }
+	local cfg = { som = 0.8, mus = 0.7, mouse = 0.5, inv = false, graf = 3 }
 	local GRAF = { "Leve", "Médio", "Alto" }
 	local function aplica()
 		Efeitos.volume = cfg.som
+		Musica.poeVolume(cfg.mus)
 		Camera.sens = 0.3 + cfg.mouse * 1.4
 		Camera.inverte = cfg.inv
 		Luz.nivel(cfg.graf)
@@ -330,13 +355,14 @@ function M.monta(U: any)
 		local meu = sujo
 		task.delay(1.5, function()
 			if meu == sujo then
-				U.pede("cfg", cfg.som, cfg.mouse, cfg.inv, cfg.graf)
+				U.pede("cfg", cfg.som, cfg.mouse, cfg.inv, cfg.graf, cfg.mus)
 			end
 		end)
 	end
 	function M.recebeCfg(c)
 		if type(c) == "table" and sujo == 0 then
 			cfg.som, cfg.mouse, cfg.inv, cfg.graf = c.som or 0.8, c.mouse or 0.5, c.inv == true, c.graf or 3
+			cfg.mus = c.mus or 0.7
 			aplica()
 		end
 	end
@@ -386,6 +412,15 @@ function M.monta(U: any)
 		local p = E.painel(corpo, UDim2.fromScale(0.34, 0), UDim2.fromScale(0.66, 1))
 		texto(p, "Configurações", UO(0, 8), U2(1, 0, 0, 22), 16, nil, { FontFace = E.SERB, TextXAlignment = Enum.TextXAlignment.Center })
 		local y = 38
+		if Musica.tem() then
+			E.desliza(p, "🎵 Música", UO(16, y), U2(1, -32, 0, 30), cfg.mus, function(v)
+				return math.floor(v * 100 + 0.5) .. "%"
+			end, function(v)
+				cfg.mus = v
+				guarda()
+			end)
+			y += 34
+		end
 		E.desliza(p, "🔊 Sons", UO(16, y), U2(1, -32, 0, 30), cfg.som, function(v)
 			return math.floor(v * 100 + 0.5) .. "%"
 		end, function(v)

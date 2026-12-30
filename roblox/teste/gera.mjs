@@ -33,7 +33,7 @@ local ini=Mapa.lugar(1)*CFrame.new(Mapa.L[1].inicio)
 local sp=novaI("SpawnLocation") sp.Name="Inicio" sp.Size=V3(12,1,12) sp.CFrame=CFrame.new(ini.X,0.2,ini.Z) sp.Anchored=true sp.Transparency=1 sp.CanCollide=false sp._v.Neutral=true sp._v.Duration=0 sp.Parent=ws
 local rs=no("ReplicatedStorage","ReplicatedStorage") local lg=no("Folder","Legends") poePai(lg,rs)
 local SRC=SRC_
-for _,k in {"Dados","Continente","Boneco","Roupas","Armas","Criaturas","Mapa","Lugares","Relevo0","Relevo1","Relevo2","Relevo3","Relevo4","Relevo5","Relevo6","Relevo7","Relevo8","Relevo9","Relevo10","Relevo11","Animacao","Efeitos","Luz","Camera","Estilo","Janelas","Menu","Aventura"} do poePai(no("ModuleScript",k,{Source=SRC[k]}),lg) end
+for _,k in {"Dados","Continente","Boneco","Roupas","Armas","Criaturas","Mapa","Lugares","Relevo0","Relevo1","Relevo2","Relevo3","Relevo4","Relevo5","Relevo6","Relevo7","Relevo8","Relevo9","Relevo10","Relevo11","Animacao","Efeitos","Luz","Camera","Estilo","Janelas","Menu","Aventura","Mais","Cenas","Musica"} do poePai(no("ModuleScript",k,{Source=SRC[k]}),lg) end
 local sss=no("ServerScriptService","ServerScriptService") poePai(no("Script","Servidor",{Source=SRC.Servidor}),sss)
 local spl=no("StarterPlayer","StarterPlayer",{CameraMaxZoomDistance=42,CameraMinZoomDistance=6,LoadCharacterAppearance=false,EnableMouseLockOption=false})
 local sps=no("StarterPlayerScripts","StarterPlayerScripts") poePai(sps,spl) poePai(no("LocalScript","Cliente",{Source=SRC.Cliente}),sps)
@@ -54,5 +54,5 @@ local pl=no("Players","Players",{RespawnTime=4})
 w('<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">\\n')
 local ht=no("HttpService","HttpService",{HttpEnabled=true})
 for _,o in {ws,pl,li,rs,sss,spl,ht} do grava(o) end w("</roblox>\\n")
-return table.concat(X)`.replace('SRC_','{'+['Dados','Continente','Boneco','Roupas','Armas','Criaturas','Mapa','Lugares','Relevo0','Relevo1','Relevo2','Relevo3','Relevo4','Relevo5','Relevo6','Relevo7','Relevo8','Relevo9','Relevo10','Relevo11','Animacao','Efeitos','Luz','Camera','Estilo','Janelas','Menu','Aventura','Servidor','Cliente'].map(k=>k+'='+'[=====['+'\n'+fs.readFileSync('/home/user/rpg-do-9-reinos/roblox/src/'+k+'.lua','utf8')+']=====]').join(',')+'}'),{pecas:true});
+return table.concat(X)`.replace('SRC_','{'+['Dados','Continente','Boneco','Roupas','Armas','Criaturas','Mapa','Lugares','Relevo0','Relevo1','Relevo2','Relevo3','Relevo4','Relevo5','Relevo6','Relevo7','Relevo8','Relevo9','Relevo10','Relevo11','Animacao','Efeitos','Luz','Camera','Estilo','Janelas','Menu','Aventura','Mais','Cenas','Musica','Servidor','Cliente'].map(k=>k+'='+'[=====['+'\n'+fs.readFileSync('/home/user/rpg-do-9-reinos/roblox/src/'+k+'.lua','utf8')+']=====]').join(',')+'}'),{pecas:true});
 if(!r.startsWith('<roblox'))console.log(r.slice(0,900));else{fs.writeFileSync('LegendsOfEternia.rbxlx',r);console.log(r.length)}process.exit(0)

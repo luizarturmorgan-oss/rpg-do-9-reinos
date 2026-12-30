@@ -121,6 +121,23 @@ end
 GOLPE.rola = function(t)
 	return { corpo = A(rad(-360 * clamp(t * 1.15, 0, 1)), 0, 0), bd = A(rad(110), 0, 0), be = A(rad(110), 0, 0), pd = A(rad(80), 0, 0), pe = A(rad(80), 0, 0), agacha = -1.9 * sin(clamp(t * 1.1, 0, 1) * math.pi) }
 end
+-- mãos: direto, cruzado, gancho e chute
+GOLPE.soco = function(t)
+	local c = curva(t)
+	return { corpo = A(rad(-5 * c), rad(26 * c), 0), bd = A(rad(c < 0 and 60 + 20 * c or 60 + 32 * c), 0, rad(-4)), be = A(rad(72), 0, rad(16)), frente = c > 0 and 0.35 * c or 0, agacha = 0.12 }
+end
+GOLPE.cruzado = function(t)
+	local c = curva(t)
+	return { corpo = A(rad(-5 * c), rad(-34 * c), 0), be = A(0, rad(c < 0 and 40 * -c or -44 * c), 0) * A(rad(88), 0, 0), bd = A(rad(72), 0, rad(-16)), frente = c > 0 and 0.3 * c or 0, agacha = 0.15 }
+end
+GOLPE.gancho = function(t)
+	local c = curva(t)
+	return { corpo = A(rad(c < 0 and 10 * c or 12 * c), rad(20 * c), 0), bd = A(rad(c < 0 and 60 + 80 * c or 60 + 88 * c), 0, rad(-14)), be = A(rad(66), 0, rad(18)), agacha = c < 0 and -0.5 * c or -0.25 * c }
+end
+GOLPE.chute = function(t)
+	local c = curva(t)
+	return { corpo = A(rad(14 * math.max(0, c)), rad(-18 * c), 0), bd = A(rad(40), 0, rad(24)), be = A(rad(62), 0, rad(-26)), pd = A(rad(c < 0 and 34 * c or 96 * c), 0, 0), pe = A(rad(-8 * math.max(0, c)), 0, 0) }
+end
 Animacao.GOLPE = GOLPE
 -- como cada arma é carregada quando ninguém está brigando
 local PORTE: any = { lanca = 80, alabarda = 76, foice = 76, machadao = 118, marreta = 118, colossal = 122, cajado = 84, gemeas = 30, garras = -90, katana = -12 }

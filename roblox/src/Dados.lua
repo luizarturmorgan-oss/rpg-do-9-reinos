@@ -476,4 +476,163 @@ D.PEDIDOS = {
 		h = { "Encoste o dedo. Ele *aperta de volta*! É *coral vivo*.", "Cresce solto no fundo. Eu replanto tudo no jardim. Pago *13 moedas* por muda." }, s = "Bem-vindo ao jardim, pequenino.",
 		qh = { "Mais baixo. Ela está dormindo. A *ostra*.", "Quando ela dorme bem, a pérola acende. E quem mora no fundo escuro consegue ver o caminho.", "Os caranguejos descobriram que dá para *batucar* na concha. A noite inteira. Eles até dançam.", "Eu já pedi por favor. Eles me beliscaram. Você afasta *4 caranguejos gigantes*? Tenho *60 moedas de ouro*. Estão um pouco molhadas." }, qd = { "Caranguejo anda de lado. Ataque de *frente*. Ele se confunde." }, qf = { "Olhe! Acendeu! Dá para ver até a *minha casa*!", "São *60 moedas*. Escorrem um pouco, mas *valem*." }, qz = { "Um caranguejo voltou e pediu desculpas. Agora ele batuca *música de ninar*." } },
 }
+
+-- ===== MÃOS: sempre dá para lutar sem arma =====
+D.ARMAS.maos = { n = "Mãos", ic = "👊", k = "maos", d = 0.32, f = 1, al = 6, ang = 0.1, g = "leve", mov = { "soco", "cruzado", "gancho", "chute" }, gm = { 0.7, 0.7, 0.9, 1.5 }, o = 0, x = "Direto, cruzado, gancho e chute. O chute é o mais forte." }
+table.insert(D.ORDEM_ARMAS, 1, "maos")
+-- achados: só saem dos baús grandes das masmorras
+for _, q in { { "adagaSombria", "🗡️", "Adaga Sombria", "adaga", 0.24, 2.1, 6.5, "leve", { "dir", "esq", "fura" }, 12 }, { "cajadoEstelar", "🌟", "Cajado Estelar", "cajado", 0.52, 3, 90, "magia", { "magia" }, 0 }, { "arcoElfico", "🏹", "Arco Élfico", "arco", 0.55, 3, 125, "arco", { "arco" }, 0 }, { "espadaRunica", "⚔️", "Espada Rúnica", "espadaGrande", 0.55, 4.2, 10, "perto", { "dir", "esq", "cima" }, 0 } } do
+	D.ARMAS[q[1]] = { n = q[3], ic = q[2], k = q[4], bau = true, nv = 2, d = q[5], f = q[6], al = q[7], ang = 0.1, g = q[8], mov = q[9], sg = q[10], tiro = q[8] == "magia" and "magia" or q[8] == "arco" and "flecha" or nil, o = 400, x = "Achada no baú grande de uma masmorra." }
+	table.insert(D.ORDEM_ARMAS, q[1])
+end
+
+-- ===== MASMORRAS: k = reino (0 é a Região Central), rec = nível recomendado, L = para que lado o caminho vira =====
+D.BICHOS.afogado = { n = "Afogado", c = "humano", hp = 9, d = 1.1, v = 12, xp = 26, m = 7, al = 7, pele = 0x7ab0a8, r = "zumbi", arma = "lanca1" }
+ab.afo = "afogado"
+D.MASM = {
+	{ id = "gob", k = 1, n = "Buraco dos Goblins", nv = 1, rec = 1, L = 0, a = { { "gob", 3 } }, b = { { "gob", 4 } }, e = { "bru", "Grunhão" }, c = { { "gob", 1 } }, f = "Tudo o que some da vila vem parar aqui. *Até meia.*", t = D.TEMAS[2], cor = 0x9aff5a },
+	{ id = "cri", k = 1, n = "Cripta Esquecida", nv = 2, rec = 2, L = 1, a = { { "esq", 3 } }, b = { { "esq", 3 }, { "arq", 2 } }, e = { "cav", "Sir Osso Duro" }, c = { { "esq", 1 } }, f = "Esqueceram a cripta. Os esqueletos ficaram *chateados*.", t = D.TEMAS[1], cor = 0xb8c8ff },
+	{ id = "gar", k = 2, n = "Covil das Presas", nv = 3, rec = 4, L = 2, a = { { "ara", 5 } }, b = { { "ara", 4 }, { "gob", 3 } }, e = { "ara", "Dona Oito-Patas" }, c = { { "ara", 3 } }, f = "Tem muita perna lá dentro. Umas *oito por morador*.", t = { 0x8a7050, 0xa08560, 0xffb04a, "Sandstone" }, cor = 0xffb04a },
+	{ id = "syl", k = 3, n = "Raiz Oca", nv = 3, rec = 5, L = 0, a = { { "gob", 3 }, { "ara", 2 } }, b = { { "ara", 4 }, { "arq", 2 } }, e = { "bru", "Musgão" }, c = { { "ara", 2 } }, f = "A árvore é tão velha que tem gente morando dentro. *Gente ruim.*", t = { 0x5a6a3c, 0x6f7a48, 0x7aff8a, "Wood" }, cor = 0x7aff8a },
+	{ id = "bru", k = 4, n = "Mina Abandonada", nv = 4, rec = 6, L = 1, a = { { "esq", 4 } }, b = { { "ped", 3 }, { "esq", 2 } }, e = { "ped", "Pedregulho" }, c = { { "esq", 2 } }, f = "Os anões largaram a mina quando as *pedras* começaram a andar.", t = { 0x6a6460, 0x7c746c, 0xffa040, "Slate" }, cor = 0xffa040 },
+	{ id = "tha", k = 9, n = "Gruta Naufragada", nv = 4, rec = 7, L = 2, a = { { "afo", 3 } }, b = { { "afo", 3 }, { "arq", 2 } }, e = { "afo", "Capitão Alga" }, c = { { "afo", 2 } }, f = "Lá dentro é seco. A tripulação do navio, *nem tanto*.", t = { 0x3c6a70, 0x4a8088, 0x4ae8ff, "Limestone" }, cor = 0x4ae8ff },
+	{ id = "aur", k = 5, n = "Santuário Rachado", nv = 5, rec = 8, L = 0, a = { { "gua", 3 } }, b = { { "gua", 3 }, { "arq", 2 } }, e = { "gua", "Sentinela Maior" }, c = { { "gua", 1 } }, f = "As estátuas não gostam de visita. *E elas andam.*", t = { 0xd8ccb0, 0xe0d6c0, 0xffe07a, "Marble" }, cor = 0xffe07a },
+	{ id = "noc", k = 8, n = "Adega do Conde", nv = 5, rec = 9, L = 1, a = { { "esq", 3 }, { "cul", 1 } }, b = { { "cav", 2 }, { "cul", 2 } }, e = { "cav", "O Mordomo" }, c = { { "cul", 2 } }, f = "Não beba nada. Sério. *Nada.*", t = { 0x4a3a50, 0x5c4660, 0xff3a5a, "Brick" }, cor = 0xff3a5a },
+	{ id = "dra", k = 6, n = "Forno Antigo", nv = 6, rec = 11, L = 2, a = { { "imp", 4 } }, b = { { "bra", 2 }, { "imp", 3 } }, e = { "bra", "Fornalha" }, c = { { "imp", 2 } }, f = "Os dragões assavam pão aqui. O forno *nunca apagou*.", t = D.TEMAS[5], cor = 0xff7a2a },
+	{ id = "net", k = 7, n = "Poço das Cinzas", nv = 6, rec = 12, L = 0, a = { { "imp", 3 }, { "cul", 1 } }, b = { { "bra", 2 }, { "cul", 2 } }, e = { "imp", "Diabrete-Mor" }, c = { { "bra", 1 } }, f = "Foi por aqui que muita coisa escapou. *Nem tudo saiu.*", t = { 0x4a3230, 0x5e403a, 0xff5a2a, "Basalt" }, cor = 0xff5a2a },
+	{ id = "cen", k = 0, n = "Câmara Selada", nv = 8, rec = 14, L = 1, a = { { "cav", 3 } }, b = { { "gelo", 2 }, { "cul", 2 }, { "cav", 1 } }, e = { "cav", "Guardião do Selo" }, c = { { "cul", 2 } }, f = "A Bruxa trancou esta porta há muito tempo. Ela disse para *não abrir*.", t = { 0x4c4268, 0x5e5282, 0xc070ff, "Slate" }, cor = 0xc070ff },
+}
+D.MASM_DESCANSO = 360
+D.VIGILIA_T = { 0x5a6878, 0x4a5466, 0xffb030, "Slate" }
+-- cores da sala em que o jogador está: torres e fases, a Vigília (99) e as masmorras (101 em diante)
+function D.temaDe(n: number)
+	return n == 99 and D.VIGILIA_T or n > 100 and D.MASM[n - 100].t or D.TEMAS[n]
+end
+-- a arma que cada classe pode achar no baú grande, e a partir de que masmorra
+D.ACHA = { guerreiro = { "espadaRunica", 7 }, assassino = { "adagaSombria", 3 }, mago = { "cajadoEstelar", 3 }, arqueiro = { "arcoElfico", 3 } }
+
+-- ===== CAÇADA DAS RAÇAS: o guardião do topo de cada torre pode soltar dois itens =====
+D.RELQ = {
+	[2] = { r = "fera", it = { { "🦷", "Presa do Alfa" }, { "🐾", "Garra do Alfa" } } },
+	[3] = { r = "elfo", it = { { "🍃", "Folha Eterna" }, { "🌿", "Coroa de Galhos" } } },
+	[4] = { r = "anao", it = { { "🔨", "Martelo Rúnico" }, { "💎", "Coração da Montanha" } } },
+	[5] = { r = "anjo", it = { { "🪶", "Asa do Anjo" }, { "😇", "Auréola" } } },
+	[6] = { r = "dragao", it = { { "❤️‍🔥", "Coração de Dragão" }, { "🐲", "Escama Dourada" } } },
+	[7] = { r = "demonio", it = { { "😈", "Chifre Infernal" }, { "🔥", "Chama Negra" } } },
+	[8] = { r = "vampiro", it = { { "🧛", "Presa de Vampiro" }, { "🍷", "Cálice de Sangue" } } },
+	[9] = { r = "peixe", it = { { "🦪", "Pérola do Abismo" }, { "🐠", "Nadadeira Real" } } },
+}
+D.RELQ_CH = { 0.1, 0.2 }
+D.RFALA = {
+	humano = "Pronto. Voltou a ser *você*. Eu sempre gostei mais desse.", anjo = "Cuidado com as portas. As asas *não passam* de frente. Vá de lado.", dragao = "Não espirre aqui dentro. *Por favor*. Eu acabei de trocar a cortina.",
+	demonio = "O sol agora arde, viu? Leve um chapéu. Combina com os chifres.", anao = "Você não encolheu. O mundo é que ficou *metido*.", elfo = "Agora você vai ouvir tudo. *Tudo mesmo*. Boa sorte com os vizinhos.",
+	fera = "Se der vontade de correr atrás de uma carroça… respire fundo.", vampiro = "Nada de alho no almoço. E *não olhe assim* para o meu pescoço.", peixe = "Beba bastante água. Ou entre nela. Você que sabe.",
+}
+D.BRUXA = {
+	ini = { "Quem sobe tudo isso sem reclamar merece um chá. …O chá acabou. Sente-se mesmo assim.", "Quando o portal se abriu, eu guardei um pedacinho de cada raça com um *guardião*. Era para ninguém se esquecer de ninguém. Só que os guardiões cresceram. *Muito.*", "Quer mudar de raça? Vença o *guardião no topo da torre* de um reino e me traga os *dois itens* dele. Ele quase nunca solta. Tenha paciência. Eu tenho: faço trezentos anos na quinta-feira." },
+	papo = { "Fiz uma escada linda, com cento e trinta e oito degraus. E o que o povo faz? Usa o *círculo de luz*. Eu também uso.", "Um menino me perguntou se eu voo de vassoura. Voar eu voo. *Pousar* é que são elas.", "Os guardiões se mudaram para o topo das torres. Disseram que era pela vista. Eu acho que é para *ninguém ouvir eles roncando*.", "O caldeirão está fazendo barulho desde ontem. Ou é uma poção, ou é a *minha sopa*. Hoje a gente descobre." },
+	oi = { "Oi! Ninguém nunca vem só para dar oi. …Espere, vou anotar.", "Oi. Leve um biscoito. É de verdade, não é um feitiço. …*Acho.*" },
+}
+-- ===== PROVA DO VENENO =====
+D.PROVA = {
+	t = 30,
+	ini = { "Veneficista? Então você vai trabalhar com veneno. Quem trabalha com veneno precisa *conhecer* o veneno. De perto. De *dentro*.", "É só beber isto e ficar de pé por *30 segundos*. As *ervas que brilham* no chão seguram o veneno. Corra atrás delas." },
+	bem = { "Olha só! De pé, e *quase* da cor certa.", "O verde sai na quinta-feira. O orgulho *fica*." },
+}
+
+-- ===== A TORRE DE VALDORIA, em ruínas até o jogador ajudar o Mestre Prumo =====
+D.OBRA = {
+	{ id = "limpa", t = "Espante os monstros dos campos de Valdoria", q = 8, ic = "⚔️", p = { 60, 120 }, f = { "*Que silêncio!* Agora eu escuto as pedras. Elas estão dizendo “ai”.", "Já limpei o entulho e subi o primeiro anel. Só que acabou a pedra. Pedra boa mesmo, só em *Brumaforte*. Os anões deixam uns blocos perdidos por lá. Traga *5*." }, l = "Ainda tem bicho por aí. Um deles comeu o meu *almoço*. E o prato." },
+	{ id = "pedra", t = "Ache os blocos de pedra em Brumaforte", q = 5, k = 4, ic = "🧱", n = "Bloco de pedra", p = { 80, 220 }, cor = 0xffb050, f = { "Pedra de anão! Dá para sentir pelo cheiro de *cerveja*.", "Agora sobe! Mas sem piso ninguém sobe andar nenhum. Eu preciso de *5 toras* de Sylvaris. Pegue só as que já caíram. As outras *reclamam*." }, l = "Os blocos brilham em *Brumaforte*. Procure uma luz laranja subindo do chão." },
+	{ id = "madeira", t = "Ache as toras de madeira em Sylvaris", q = 5, k = 3, ic = "🪵", n = "Tora de madeira", p = { 80, 220 }, cor = 0x9affb0, f = { "Madeira de Sylvaris… Ela range em *três línguas*.", "Falta o topo. A luz da torre precisa de um cristal que não seja daqui. Em *Aurelion* tem. Traga *5*. E não olhe para baixo." }, l = "As toras estão em *Sylvaris*. Procure uma luz verde. Se a árvore falar com você, *responda*. É educado." },
+	{ id = "cristal", t = "Ache os cristais de luz em Aurelion", q = 5, k = 5, ic = "💎", n = "Cristal de luz", p = { 100, 300 }, cor = 0xffe9a0, f = { "Cuidado! …Pronto. Encaixou. Eu só gritei para dar *emoção*.", "A torre está de pé! Mas o cristal não acende. Ele está esperando alguma coisa. Olhe o céu: cada torre vencida manda um *feixe* para o portal.", "Quando as *8 torres* dos outros reinos estiverem acesas, volte aqui. Aí eu acho que ele acorda." }, l = "Os cristais estão em *Aurelion*. Procure uma luz dourada. Se cair, caia em cima de uma *nuvem*." },
+	{ id = "feixes", t = "Acenda as torres dos outros 8 reinos", q = 8, ic = "✨", p = { 300, 900 }, f = { "Olha lá! *Oito feixes!* O cristal está tremendo. A minha perna também.", "Cinquenta anos no chão, e ela está em pé de novo. *Foi você.* Eu só segurei a escada.", "Só tem um probleminha. Alguém já se mudou lá para o topo. Eu ouvi *arrastar uma cadeira*. Bem devagar." }, l = "Faltam torres para acender. Eu fico aqui, segurando a escada. *É um trabalho importante.*" },
+}
+D.PRUMO = {
+	ini = { "Cuidado onde pisa! …Ah. É só você. Achei que era outra *parede* caindo.", "Isto aqui era a *Torre de Valdoria*. Caiu inteira. Sobrou a porta. E eu.", "Você já viu as torres dos outros reinos? Quando o guardião cai, elas acendem e mandam um *feixe de luz* até o portal. A nossa não manda nada. Ela não tem nem *teto*.", "Dá para consertar! Eu tenho o martelo, a planta e *muita* vontade. Falta o resto todo.", "Primeiro, preciso de sossego. Espante *8 monstros* nos campos de Valdoria." },
+	fim = { "Quinze andares, e nenhum está *torto*. Bom, o oitavo. Mas é charme.", "Se você vencer lá em cima, me conte como é a vista. Eu fiz a torre, mas tenho *medo de altura*." },
+}
+-- etapa da obra; quem já tinha subido a torre antes não perde nada
+function D.obraPronta(p): boolean
+	return (p.obra and p.obra.s or 0) > 5 or (p.torres and p.torres.t1 or 0) > 0
+end
+-- onde cada peça da obra espera, no reino k
+function D.obraPos(Mapa, k: number, i: number): Vector3
+	return Mapa.chaoEm(k, Mapa.L[k].solto[i] + Vector3.new(4, 0, 3)) + Vector3.new(0, 2, 0)
+end
+function D.obraFeito(p): number
+	local o = p.obra or {}
+	local q = D.OBRA[o.s or 0]
+	if not q then
+		return 0
+	elseif q.id == "feixes" then
+		local n = 0
+		for k = 2, 9 do
+			if (p.torres["t" .. k] or 0) >= D.ANDARES then
+				n += 1
+			end
+		end
+		return n
+	end
+	return math.min(q.q, o.n or 0)
+end
+
+-- ===== EVOLUÇÃO: PALADINO =====
+D.HAB.laminaSagrada = { n = "Lâmina Sagrada", ic = "⚜️", cd = 20, mana = 20, d = "A espada se acende por 12 s: bate 35% mais forte, solta ondas de luz a cada golpe e devolve um pouco de vida." }
+D.HAB.soloSagrado = { n = "Solo Sagrado", ic = "🔆", cd = 26, mana = 26, d = "Um círculo de luz no chão por 8 s. Dentro dele você se cura e leva menos dano, e os inimigos se queimam." }
+D.HAB.marteloLuz = { n = "Martelo da Luz", ic = "🔨", cd = 18, mana = 30, d = "Um martelo gigante de luz cai do céu em cima do inimigo e deixa todo mundo em volta tonto." }
+D.PALADINO = {
+	nv = 20, preco = 500, dom = 60, hab = { "laminaSagrada", "soloSagrado", "marteloLuz" }, b = "Vida +20% · Mana +40 · 12% menos dano · A luz dói 25% mais em mortos-vivos",
+	ini = { "Sente. Hoje a conversa é comprida. Até fiz *chá*.", "Quando eu era novo, vi uma pessoa atravessar uma ponte em chamas. Na mão direita, uma espada mais pesada do que eu. Na esquerda, *luz*. E ela não estava fugindo. Estava *voltando*, para buscar quem ficou.", "Era um *Paladino*. A força do Berserker e a luz da magia, na mesma pessoa. É raro. E dá uma fome danada." },
+	cedo = { "Este cachecol? Fui eu que fiz. Ficou *torto*. Igual a mim.", "Ensino uma coisa só: *ficar de pé*. Volte quando for um guerreiro *Berserker* com *Maestria 20*. Aí a conversa é outra." },
+	golpe = "O seu *Golpe Pesado* ainda não está pronto. Ele precisa de *60%*. Bata em alguma coisa que mereça.",
+	luz = "E falta a outra metade. Peça para a *Bruxa* trocar a sua classe, vire *Mago Elemental* e treine *duas magias* dos elementos até *60%*. Depois, volte a ser Berserker. O que você aprender não se perde.",
+	fica = { "Você tem a força. Você tem a luz. Falta saber se você *fica*.", "Debaixo desta forja existe uma chama pequena que nunca apagou. Hoje à noite, vão tentar apagar. Fique com ela por *60 segundos*.", "…E leve um casaco. É uma chama, mas lá embaixo é *gelado*. Ninguém sabe explicar." },
+	falta = { "A chama continua acesa. Eu desci lá só para olhar. …Está bem, eu também esquentei o pão.", "Só falta a armadura. São *500 moedas*. É aço branco. Ele não aceita *fiado*. Eu perguntei." },
+	pronto = { "Você ficou. Com frio, com medo, e *ficou*. A chama continua acesa.", "Esta armadura espera alguém faz quarenta anos. Eu poli todo domingo. Está um pouco *cheirosa* de limão." },
+	lic = { "Feche os olhos. Lembre de alguém que você protegeu. …Está sentindo a mão *esquentar*?", "Agora passe esse calor para a espada. Devagar. Ela nunca foi acesa antes, ela tem *cócegas*. Isso! Essa é a *Lâmina Sagrada*." },
+	ja = { "Você ainda está de pé. *Bom.* Era só isso que eu queria ver.", "A chama perguntou de você. Do jeito dela. Fez *puf*." },
+	onda = { { 1, "esq", 3 }, { 6, "gob", 4 }, { 13, "cav", 2 }, { 15, "esq", 3 }, { 22, "gob", 5 }, { 28, "bru", 2 }, { 31, "esq", 4 }, { 37, "cav", 3 }, { 42, "gob", 5 }, { 48, "bru", 3 }, { 52, "cav", 3 }, { 55, "esq", 4 } },
+}
+function D.ehPaladino(p): boolean
+	return p.classe == "guerreiro" and p.esp == "berserker" and p.evo ~= nil and p.evo.guerreiro == "paladino"
+end
+-- o que falta para o Paladino: texto, feito, quanto tem
+function D.reqPaladino(p)
+	local e, n = D.espec("mago", "elemental"), 0
+	for _, h in e.hab do
+		if (p.dom[h] or 0) >= D.PALADINO.dom then
+			n += 1
+		end
+	end
+	local g = p.dom.golpePesado or 0
+	return {
+		{ "Maestria 20", p.maestria >= D.PALADINO.nv, tostring(p.maestria) },
+		{ "Golpe Pesado em 60%", g >= D.PALADINO.dom, math.floor(g) .. "%" },
+		{ "2 magias dos elementos em 60%", n >= 2, n .. " de 2" },
+		{ "Vigília da Chama", p.vig == true, "falta" },
+	}
+end
+local tec0 = D.tecnicas
+function D.tecnicas(classe, esp, evo)
+	local o = tec0(classe, esp)
+	if D.ehPaladino({ classe = classe, esp = esp, evo = evo }) then
+		for _, h in D.PALADINO.hab do
+			table.insert(o, h)
+		end
+	end
+	return o
+end
+
+-- ===== FIM DO MODO HISTÓRIA =====
+D.VOZES = {
+	{ "Chefe da Aldeia", "A vila toda está torcendo por você!", 0xffe08a }, { "Caçadora", "Os pequenos perguntam de você todo dia.", 0xff9a3a }, { "Tecelão", "Fiz um casaco do seu tamanho. Volta para buscar?", 0x5af08a },
+	{ "Engenheira", "Segura firme! Eu fiz as contas: *dá certo*.", 0xffb45a }, { "Jardineira", "Plantei uma flor com o seu nome.", 0xffffff }, { "Guardiã do Ninho", "O ovo rachou! Ele tem a sua cara. …Brincadeira.", 0xff5a3a },
+	{ "Ferreira de Brasa", "Ninguém nunca lutou por nós. *Só você.*", 0xff3a6a }, { "Coveiro", "Fiz o bolo da Dona Mirtes. Guardei um pedaço.", 0xb060ff }, { "Vendedora de Pérolas", "O mar parou de tremer. *Foi você?*", 0x4ad8ff },
+}
+-- ===== VIAJANTES DA ESTRADA =====
+D.RUMOR = {
+	"Em Garra Selvagem, vi um minotauro do tamanho de uma casa. Passei *bem devagarinho*.", "Em Sylvaris, tem árvore que anda. Eu achei que era o cansaço. *Não era.*", "Dizem que os baús de Brumaforte mordem. Eu *não abro mais nada* por lá.", "A escada de Aurelion quase mata os meus cavalos. Mas a vista… *ah, a vista*.",
+	"Drakmor cheira a enxofre e a *dragão molhado*. Não sei qual é pior.", "Se for a Nethrak, vá de *sapato grosso*. Confie em mim.", "Em Nocthar, nunca amanhece. Eu perco a *hora do almoço* toda vez.", "Em Thalassia, siga as bolhas. Quem não segue as bolhas *não volta para contar*.",
+}
 return D

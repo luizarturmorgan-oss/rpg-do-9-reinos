@@ -43,17 +43,27 @@ function Armas.modelo(id: string, alvo: BasePart, s: number, pasta: Instance)
 		p(0.3, 0.24, g and 1.7 or 1.3, 0, g and 0.62 or 0.5, 0, OU, "Metal")
 		lamina(g and 0.62 or 0.46, g and 3.7 or 2.9, g and 0.7 or 0.58, ACO)
 		p(0.2, g and 2.8 or 2, 0.12, 0, g and 2.2 or 1.7, 0, 0x8a94a4, "Metal")
+		if a.bau then
+			for i = 0, 4 do
+				p(0.24, 0.3, 0.16, 0, 1.2 + i * 0.6, 0, 0x6ae0ff, "Neon", nil, i % 2 == 0 and 40 or -40)
+			end
+		end
 	elseif k == "adaga" then
 		cabo(0.7, COU, FE)
 		p(0.24, 0.18, 0.8, 0, 0.42, 0, FE, "Metal")
-		lamina(0.36, 1.3, 0.5, ACO)
+		lamina(0.36, a.bau and 1.6 or 1.3, 0.5, a.bau and 0x4a3a66 or ACO, a.bau and 0xb07aff or nil)
 	elseif k == "cajado" then
 		p(0.24, 5, 0.24, 0, 0.9, 0, MAD, "Wood", "c")
 		for i = 0, 2 do
 			p(0.16, 0.95, 0.16, math.sin(i * 2.094) * 0.3, 3.7, math.cos(i * 2.094) * 0.3, 0x5a3418, "Wood")
 		end
-		local o = p(0.7, 0.7, 0.7, 0, 3.95, 0, 0x6ab8ff, "Neon", "e")
+		local o = p(0.7, 0.7, 0.7, 0, 3.95, 0, b and 0xc88aff or 0x6ab8ff, "Neon", "e")
 		o.Name = "Orbe"
+		if b then
+			for i = 0, 4 do
+				p(0.16, 0.9, 0.2, math.sin(i * 1.257) * 0.72, 3.95 + math.cos(i * 1.257) * 0.72, 0, 0xffd860, "Neon", nil, 0, 0, -i * 72)
+			end
+		end
 	elseif k == "arco" then
 		p(0.24, 0.9, 0.3, 0, 0, 0, COU, "Leather")
 		for _, l in { 1, -1 } do
@@ -61,7 +71,7 @@ function Armas.modelo(id: string, alvo: BasePart, s: number, pasta: Instance)
 			p(0.16, 1.1, 0.2, 0, l * 2.05, 0.5, MAD, "Wood", nil, l * 28)
 			p(0.2, 0.2, 0.26, 0, l * 2.55, 0.76, OU, "Metal")
 		end
-		p(0.04, 5.1, 0.04, 0, 0, 0.8, 0xf4f0e0)
+		p(0.04, 5.1, 0.04, 0, 0, 0.8, b and 0x9affc0 or 0xf4f0e0, b and "Neon" or nil)
 	elseif k == "garras" then
 		p(1.14, 0.75, 1.14, 0, -0.05, 0, b and 0x3a3440 or COU, "Leather")
 		p(1.2, 0.3, 0.5, 0, 0.35, -0.25, FE, "Metal")
@@ -181,7 +191,7 @@ function Armas.empunha(m: Model, id: string?)
 		velho:Destroy()
 	end
 	m:SetAttribute("Arma", id or "")
-	if not id or not Dados.ARMAS[id] then
+	if not id or not Dados.ARMAS[id] or id == "maos" then
 		return
 	end
 	local s = m:GetAttribute("Esc") or 1
@@ -224,7 +234,7 @@ function Armas.empunha(m: Model, id: string?)
 			r.Parent = c
 		end
 	end
-	mao("Cabo", id == "arco" and "Left Arm" or "Right Arm")
+	mao("Cabo", Dados.ARMAS[id].g == "arco" and "Left Arm" or "Right Arm")
 	if Dados.ARMAS[id].k == "garras" then
 		mao("Cabo2", "Left Arm")
 	end

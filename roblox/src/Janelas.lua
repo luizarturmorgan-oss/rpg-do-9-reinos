@@ -136,7 +136,7 @@ function J.monta(U: any)
 				for _, id in Dados.ORDEM_ARMAS do
 					local a = Dados.ARMAS[id]
 					local meu = e.armas[id] or a.o == 0
-					if meu or not todos then
+					if meu or not todos and not a.bau then
 						table.insert(L, { t = "arma", id = id, n = a.n, ic = a.ic, o = a.o, nv = a.nv, meu = meu, uso = e.arma == id, d = a.x .. (a.F and " Golpe carregado: " .. a.F .. "." or "") .. " Força " .. string.format("%.1f", a.f):gsub("%.", ",") .. "." })
 					end
 				end
@@ -279,7 +279,7 @@ function J.monta(U: any)
 		end
 		local dom = {}
 		if sub == "tec" then
-			for i, id in Dados.tecnicas(e.classe, e.esp) do
+			for i, id in Dados.tecnicas(e.classe, e.esp, e.evo) do
 				local h = Dados.HAB[id]
 				local p = carta(h.ic, h.n, h.d or "", "", 0xf0b850, true)
 				dom[id] = { p, U.pc and "Tecla " .. U.TEC[i] .. " · " or "" }
@@ -308,6 +308,15 @@ function J.monta(U: any)
 					end
 				end, e.esp == s.id and 0x1f5a3e or pode and 0xd9781a or 0x4a4038)
 			end
+		end
+		-- a evolução do Berserker, com o que falta para chegar lá
+		if sub == "cam" and e.classe == "guerreiro" then
+			local f = {}
+			for i, q in Dados.reqPaladino(e) do
+				f[i] = (q[2] and "✔ " or "✘ ") .. q[1]
+			end
+			local tem = Dados.ehPaladino(e)
+			carta("⚜️", "Paladino", tem and Dados.PALADINO.b or "Evolução do Berserker. " .. table.concat(f, " · "), tem and "Você é Paladino" or "Fale com o Mestre do Escudo, em Brumaforte", 0xffcf60, tem)
 		end
 		function jan.atualiza()
 			local v = U.estado()
@@ -454,6 +463,63 @@ function J.monta(U: any)
 		end
 		return px, k
 	end
+	-- ========== a Bruxa: mudar de raça e de classe ==========
+	local function grade(corpo, dica: string)
+		texto(corpo, dica, UO(4, 0), U2(1, -8, 0, 34), 13, 0xffd890)
+		local r = novo("ScrollingFrame", corpo, { Position = UO(0, 38), Size = U2(1, 0, 1, -38), BackgroundTransparency = 1, ScrollBarThickness = 4, CanvasSize = UO(0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y })
+		novo("UIGridLayout", r, { CellSize = U2(U.tela().X < 640 and 0.5 or 0.333, -8, 0, 96), CellPadding = UO(7, 7), SortOrder = Enum.SortOrder.LayoutOrder })
+		return function(i, nome, desc, bt, cor, fn)
+			local q = quadro(r, UO(0, 0), UO(0, 0), 0x1a1220, 0.15, 8)
+			q.LayoutOrder = i
+			U.borda(q, 0xc8a050, 1, 0.4)
+			texto(q, nome, UO(10, 5), U2(1, -20, 0, 20), 15, CREME, forte)
+			texto(q, desc, UO(10, 26), U2(1, -20, 0, 34), 11, 0xc8bcc8, { TextYAlignment = Enum.TextYAlignment.Top })
+			botao(q, bt, U2(0, 10, 1, -33), U2(1, -20, 0, 27), 12, fn, cor)
+		end
+	end
+	function J.racas(corpo, jan)
+		local e = U.estado()
+		local bota = grade(corpo, "Cada raça pede os dois itens que o guardião do topo da torre do reino solta. Voltar a ser Humano é de graça.")
+		local de = {}
+		for k, q in Dados.RELQ do
+			de[q.r] = k
+		end
+		for i, id in { "humano", "fera", "elfo", "anao", "anjo", "dragao", "demonio", "vampiro", "peixe" } do
+			local R, k = Dados.RACAS[id], de[id]
+			local n, s = 0, {}
+			if k then
+				for a, it in Dados.RELQ[k].it do
+					local tem = e.itr[k .. "_" .. a]
+					n += tem and 1 or 0
+					table.insert(s, (tem and "✔ " or "✘ ") .. it[1] .. " " .. it[2])
+				end
+			end
+			local eu, pode = e.raca == id, not k or n == 2
+			bota(i, R.ic .. " " .. R.n, k and table.concat(s, "\n") or "De graça", eu and "Você é assim" or pode and "Beber a poção" or "🗼 Torre de " .. Dados.REINOS[k].n, eu and 0x1f5a3e or pode and 0xd9781a or 0x4a4038, function()
+				if not eu and U.pede("trocaRaca", id) then
+					U.fecha()
+				end
+			end)
+		end
+		jan.atualiza = function() end
+	end
+	function J.classes(corpo, jan)
+		local e = U.estado()
+		local bota = grade(corpo, "Trocar de classe é de graça. O seu treino, as armas e o caminho de cada classe ficam guardados.")
+		local i = 0
+		for _, id in Dados.ORDEM_CLASSES do
+			local C = Dados.CLASSES[id]
+			i += 1
+			local eu = e.classe == id
+			bota(i, C.ic .. " " .. C.n, C.d, eu and "Você é assim" or "Trocar", eu and 0x1f5a3e or 0xd9781a, function()
+				if not eu and U.pede("trocaClasse", id) then
+					U.fecha()
+				end
+			end)
+		end
+		jan.atualiza = function() end
+	end
+
 	function J.mapa(corpo, jan, zoom)
 		local g = U.tela()
 		local baixo = g.Y < 480
@@ -502,11 +568,39 @@ function J.monta(U: any)
 					ponto(n, Mapa.ponto(zoom, v), ({ chefe = "🏠 Chefe da Aldeia", ferreiro = "🔨 Ferreiro", costureira = "🧵 Ateliê", cavalos = "🐴 Estábulo" })[n], 0xffffff)
 				end
 			end
+			local P = Mapa.L[zoom].npc
+			if P.prumo then
+				ponto("prumo", Mapa.ponto(zoom, P.prumo), "🔨 Mestre Prumo", 0xffffff)
+			end
+			if P.escudo then
+				ponto("escudo", Mapa.ponto(zoom, P.escudo), "🛡️ Mestre do Escudo", 0xffffff)
+			end
 			for i, v in Mapa.L[zoom].campos or {} do
 				ponto("campo" .. i, Mapa.ponto(zoom, v), "⚔️", 0xff8a7a)
 			end
 		end
 		local e = U.estado()
+		for _, q in Dados.MASM do
+			if not zoom or q.k == zoom then
+				ponto("masm" .. q.id, Mapa.ponto(q.k, Mapa.L[q.k].masm[q.id]), "🌀" .. (e.mas[q.id] and "✓" or "") .. (zoom and " " .. q.n or ""), e.mas[q.id] and 0xa8f0a0 or 0xd8b8ff)
+			end
+		end
+		-- depois do fim da história: toca no mapa e aparece lá
+		local oni = Dados.MISSOES[e.missao].i == "fim"
+		if oni then
+			novo("TextButton", f, { Name = "Aparece", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 20 }).InputBegan:Connect(function(i)
+				if i.UserInputType ~= Enum.UserInputType.Touch and i.UserInputType ~= Enum.UserInputType.MouseButton1 then
+					return
+				end
+				local a, b = px(Vector3.zero), px(Vector3.new(1000, 0, 1000))
+				local v = Vector2.new(i.Position.X, i.Position.Y) - f.AbsolutePosition
+				local x = (v.X - a.X.Offset) / (b.X.Offset - a.X.Offset) * 1000
+				local z = (v.Y - a.Y.Offset) / (b.Y.Offset - a.Y.Offset) * 1000
+				if U.pede("aparece", x, z) then
+					U.fecha()
+				end
+			end)
+		end
 		for k in Dados.TORRES do
 			if (e.torres["t" .. k] or 0) >= Dados.ANDARES then
 				ponto("torre" .. k, Mapa.TORRE(k).Position, "🌟", 0xffe08a)
@@ -521,7 +615,10 @@ function J.monta(U: any)
 			end, i == zoom and 0xd9781a or 0x4e3214)
 			b.TextTruncate = Enum.TextTruncate.AtEnd
 		end
-		texto(linha(40), "▲ você · ◆ missão · ● amigos · 🗼 torre", UO(6, 0), U2(1, -12, 1, 0), 11, 0xd8c8a8)
+		texto(linha(52), "▲ você · ◆ missão · ● amigos · 🗼 torre. 🌀 Portais pequenos são masmorras com baús. ✓ é a que você já venceu.", UO(6, 0), U2(1, -12, 1, 0), 11, 0xd8c8a8)
+		if oni then
+			texto(linha(34), "🌌 Toque no mapa para aparecer lá", UO(6, 0), U2(1, -12, 1, 0), 13, 0xd8b8ff, forte)
+		end
 		function jan.passo()
 			local r, d = U.raiz(), U.destino()
 			if r then
@@ -567,6 +664,15 @@ function J.monta(U: any)
 				texto(q, a[1], UO(10, 0), U2(0.34, -14, 1, 0), 13, 0xffd060, forte)
 				texto(q, a[2], U2(0.34, 0, 0, 0), U2(0.66, -8, 1, 0), 12, CREME)
 			end
+		end
+		local q0 = linha(44)
+		botao(q0, "🎓 Treinar os botões", UO(4, 4), U2(0.5, -8, 0, 36), 14, function()
+			U.treina()
+		end, 0xb8600f)
+		if Dados.MISSOES[U.estado().missao].i == "fim" then
+			botao(q0, "🎬 Rever o final", U2(0.5, 4, 0, 4), U2(0.5, -8, 0, 36), 14, function()
+				U.verFinal()
+			end, 0x4a2a7a)
 		end
 		if U.pc then
 			tit("Teclado e mouse")

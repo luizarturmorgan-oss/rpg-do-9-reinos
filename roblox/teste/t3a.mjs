@@ -8,7 +8,7 @@ diz("vida", C().Humanoid.MaxHealth, "arma", C():GetAttribute("Arma"), "missao", 
 fala("Chefe da Aldeia") diz("missao", ultimo.missao, "moedas", ultimo.moedas)
 for _,q in {Mapa.L[1].poco,Mapa.L[1].castelo,Mapa.L[1].portao} do vai(Mapa.ponto(1,q)) anda(0.6) end
 diz("missao", ultimo.missao) fala("Chefe da Aldeia")
-for i=1,5 do vai(Mapa.ponto(1,Mapa.L[1].campos[3])) anda(1) local m=acha() local n=m.Name diz(n,"morreu em",string.format("%.1f",luta(m,40)),"conta",ultimo.conta) anda(0.3) end
+for i=1,5 do vai(Mapa.ponto(1,Mapa.L[1].campos[3])) anda(1) local m=acha() while not m do anda(1) m=acha() end local n=m.Name diz(n,"morreu em",string.format("%.1f",luta(m,40)),"conta",ultimo.conta) anda(0.3) end
 fala("Chefe da Aldeia") diz("missao", ultimo.missao)
 fala("Bruxa dos Nove Reinos") diz("missao", ultimo.missao, "maestria", ultimo.maestria,"moedas",ultimo.moedas)
 diz("arma", pede("arma","colossal1")) diz(pede("arma","colossal2")) diz(pede("arma","katana2"))

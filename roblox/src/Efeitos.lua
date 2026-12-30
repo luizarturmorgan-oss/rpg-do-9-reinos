@@ -137,9 +137,9 @@ function E.nuvem(pos, d)
 	local p = peca(V3(0.2, d.raio * 2, d.raio * 2), CF(pos.X, pos.Y - 2.4, pos.Z), d.cor, "c", 0.75)
 	Debris:AddItem(p, d.t)
 end
-function E.pilar(pos)
-	some(peca(V3(90, 1, 1), CF(pos + V3(0, 45, 0)), 0xfff4c0, "c", 0), 0.7, { Size = V3(90, 9, 9) })
-	jorra(pos, 0xffe89a, 26, "brilho", 1.8, 26, 0.7)
+function E.pilar(pos, d)
+	some(peca(V3(90, 1, 1), CF(pos + V3(0, 45, 0)), d.cor or 0xfff4c0, "c", 0), 0.7, { Size = V3(90, 9, 9) })
+	jorra(pos, d.cor or 0xffe89a, 26, "brilho", 1.8, 26, 0.7)
 	Efeitos.som("boom", pos, 0.7, 1.2)
 	Efeitos.treme(pos, 0.3)
 end
@@ -300,6 +300,22 @@ function E.furia(pos)
 	some(peca(V3(4, 4, 4), CF(pos), 0xff3a1a, "e", 0.3), 0.8, { Size = V3(50, 50, 50) })
 	Efeitos.som("boom", pos, 1, 0.5)
 	Efeitos.treme(pos, 1)
+end
+-- o martelo do Paladino: cai do céu e racha o chão
+function E.martelo(pos, d)
+	local t = d.t or 0.65
+	local cab = peca(V3(9, 6, 6), CF(pos + V3(0, 48, 0)), 0xffe08a)
+	local cabo = peca(V3(1.2, 14, 1.2), CF(pos + V3(0, 58, 0)), 0xfff4d0)
+	for p, y in { [cab] = 3, [cabo] = 13 } do
+		TS:Create(p, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = pos + V3(0, y, 0) }):Play()
+		task.delay(t + 0.25, some, p, 0.5, {})
+	end
+	task.delay(t, function()
+		some(peca(V3(0.4, 3, 3), CF(pos + V3(0, 0.3, 0)), 0xffe08a, "c", 0.2), 0.6, { Size = V3(0.4, 26, 26) })
+		jorra(pos + V3(0, 1, 0), 0xffe08a, 50, "brilho", 1.6, 34, 0.8)
+		Efeitos.som("boom", pos, 1, 0.7)
+		Efeitos.treme(pos, 1)
+	end)
 end
 function E.portal(pos)
 	some(peca(V3(2, 2, 2), CF(pos), 0xb07aff, "e", 0.2), 0.6, { Size = V3(14, 14, 14) })

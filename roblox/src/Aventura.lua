@@ -1299,6 +1299,7 @@ return function(S: any)
 		f.Parent = fSala
 		return f
 	end
+	S.constroi, S.peca, S.vagasSala, S.fSala, S.fCoisa = constroi, peca, vagasSala, fSala, fCoisa
 	local function dentro(sl)
 		local L = {}
 		for pl in sl.gente do
@@ -1335,6 +1336,7 @@ return function(S: any)
 		sl.pasta:Destroy()
 		vagasSala[sl.n] = nil
 	end
+	S.dentro, S.volta, S.desmancha = dentro, volta, desmancha
 	local function solta(sl, L)
 		local n = 0
 		local tot = 0
@@ -1409,6 +1411,7 @@ return function(S: any)
 				local k = "t" .. sl.torre
 				novo = (p.torres[k] or 0) < sl.i
 				p.torres[k] = math.max(p.torres[k] or 0, sl.i)
+				S.aoVencerTorre(pl, p, sl.torre, sl.i)
 				premio = 12 + sl.i * 5 + Dados.TORRES[sl.torre].nv * 2
 				if sl.i == Dados.ANDARES and novo then
 					premio += 400
@@ -1450,6 +1453,9 @@ return function(S: any)
 		end
 		if i > (T and (p.torres["t" .. torre] or 0) or p.fases) + 1 then
 			return false, "Vença a anterior primeiro"
+		end
+		if T and S.torreFechada(p, torre) then
+			return false, "A torre está em ruínas. Fale com o Mestre Prumo"
 		end
 		local antes = p.sala
 		if antes and not antes.venceu then
@@ -1527,8 +1533,8 @@ return function(S: any)
 						elseif not r then
 							P[pl].sala = nil
 							sl.gente[pl] = nil
-						elseif (r.Position - sl.pos).Magnitude > 120 then
-							S.teleporta(pl, pl.Character, CF(sl.pos + V3(0, 4, 34)))
+						elseif (r.Position - sl.pos).Magnitude > (sl.raio or 120) then
+							S.teleporta(pl, pl.Character, sl.volta or CF(sl.pos + V3(0, 4, 34)))
 						end
 					end
 					if next(sl.gente) == nil then
@@ -1552,8 +1558,13 @@ return function(S: any)
 		pp.Parent = q
 		pp.Triggered:Connect(fn)
 	end
+	S.porta = porta
 	for k, t in Dados.TORRES do
 		porta(Mapa.TORRE(k) * CF(0, 5, -13), t.n, "Subir", function(pl)
+			if P[pl] and P[pl].classe and S.torreFechada(P[pl], k) then
+				aviso(pl, "A torre está em ruínas. Fale com o Mestre Prumo")
+				return
+			end
 			S.evAbre:FireClient(pl, "torre", t.n, { k })
 		end)
 	end
@@ -1708,7 +1719,7 @@ return function(S: any)
 	function S.zera(pl)
 		local p = P[pl]
 		if p then
-			p.montado, p.defende, p.agacha, p.maxAte, p.oculto, p.forma, p.instinto = nil, false, false, 0, 0, 0, 0
+			p.montado, p.defende, p.agacha, p.maxAte, p.oculto, p.forma, p.instinto, p.lamina = nil, false, false, 0, 0, 0, 0, 0
 			if p.sala then
 				p.sala.gente[pl] = nil
 				p.sala = nil

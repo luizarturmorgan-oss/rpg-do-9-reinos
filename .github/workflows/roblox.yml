@@ -2,7 +2,7 @@ name: Publicar no Roblox
 on:
   push:
     branches: [main]
-    paths: [roblox/LegendsOfEternia.rbxl, roblox/lugar.txt]
+    paths: [roblox/LegendsOfEternia.rbxl, roblox/lugar.txt, 'roblox/musica/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,3 +17,23 @@ jobs:
       - run: ./roblox/publica.sh
         env:
           ROBLOX_CHAVE: ${{ secrets.ROBLOX_CHAVE }}
+  musicas:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./roblox/musicas.sh
+        env:
+          ROBLOX_CHAVE: ${{ secrets.ROBLOX_CHAVE }}
+      - name: Guardar os números das músicas
+        run: |
+          git diff --quiet -- roblox/musica.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add roblox/musica.json
+          git commit -m "Números das músicas no Roblox"
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -20,6 +20,13 @@ local Camera = require(L:WaitForChild("Camera"))
 local Janelas = require(L:WaitForChild("Janelas"))
 local E = require(L:WaitForChild("Estilo"))
 local Menu = require(L:WaitForChild("Menu"))
+local Musica = require(L:WaitForChild("Musica") :: any)
+L:GetAttributeChangedSignal("Musicas"):Connect(function()
+	Musica.recebe(L:GetAttribute("Musicas"))
+end)
+if L:GetAttribute("Musicas") then
+	Musica.recebe(L:GetAttribute("Musicas"))
+end
 local evAcao = L:WaitForChild("Acao") :: RemoteEvent
 local evAviso = L:WaitForChild("Aviso") :: RemoteEvent
 local evEfeito = L:WaitForChild("Efeito") :: RemoteEvent
@@ -320,10 +327,43 @@ novo("UISizeConstraint", cxFala, { MaxSize = V2(620, 104), MinSize = V2(290, 104
 borda(cxFala, OURO, 1.5, 0.2)
 local tQuem = texto(cxFala, "", UO(16, 8), U2(1, -32, 0, 20), 16, 0xffd060, { FontFace = E.SERB })
 local tFala = texto(cxFala, "", UO(16, 30), U2(1, -32, 0, 50), 15, CREME, { RichText = true, TextYAlignment = Enum.TextYAlignment.Top })
-texto(cxFala, "Toque para continuar", U2(0, 16, 1, -20), U2(1, -32, 0, 14), 11, 0xb8a890, { TextXAlignment = Enum.TextXAlignment.Right })
+local tToque = texto(cxFala, "Toque para continuar", U2(0, 16, 1, -20), U2(1, -32, 0, 14), 11, 0xb8a890, { TextXAlignment = Enum.TextXAlignment.Right })
 local bFala = novo("TextButton", cxFala, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 14 })
 local falas, iFala, ctl = {}, 0, nil :: any
+-- respostas que o jogador pode escolher no fim da conversa
+local opcoes, cxOp = nil :: any, nil :: any
+local function tiraOp()
+	opcoes = nil
+	if cxOp then
+		cxOp:Destroy()
+		cxOp = nil
+	end
+end
+local function mostraOp()
+	local O = opcoes
+	local alt = #O.o * 46 + (O.n and 40 or 0)
+	local f = novo("Frame", gui, { Name = "Escolhas", AnchorPoint = V2(0.5, 1), Position = U2(0.5, 0, 1, -134), Size = U2(0.62, 0, 0, alt), BackgroundTransparency = 1, ZIndex = 13 })
+	novo("UISizeConstraint", f, { MaxSize = V2(620, 400), MinSize = V2(290, 0) })
+	cxOp = f
+	if O.n then
+		local q = quadro(f, UO(0, 0), U2(1, 0, 0, 36), 0x100c18, 0.15, 8)
+		texto(q, O.n, UO(10, 0), U2(1, -20, 1, 0), 12, 0xe8dcc0, { TextXAlignment = Enum.TextXAlignment.Center })
+	end
+	for i, t in O.o do
+		botao(f, t, U2(0, 0, 0, (O.n and 40 or 0) + (i - 1) * 46), U2(1, 0, 0, 40), 15, function()
+			tiraOp()
+			cxFala.Visible = false
+			if ctl then
+				ctl.Visible = true
+			end
+			fnPede:InvokeServer("escolhe", i)
+		end, i == 1 and 0xb8600f or 0x4e3214)
+	end
+end
 local function proxFala()
+	if cxOp then
+		return
+	end
 	iFala += 1
 	if iFala > #falas then
 		cxFala.Visible = false
@@ -335,9 +375,16 @@ local function proxFala()
 	tFala.Text = destaca(falas[iFala])
 	tFala.MaxVisibleGraphemes = 0
 	TS:Create(tFala, TweenInfo.new(math.min(1, #falas[iFala] / 70), Enum.EasingStyle.Linear), { MaxVisibleGraphemes = 200 }):Play()
+	local fim = opcoes ~= nil and iFala == #falas
+	tToque.Text = fim and "Escolha uma resposta" or "Toque para continuar"
+	if fim then
+		mostraOp()
+	end
 end
 bFala.Activated:Connect(proxFala)
-local function falar(nome, L_)
+local function falar(nome, L_, op)
+	tiraOp()
+	opcoes = op
 	falas, iFala = L_, 0
 	tQuem.Text = nome
 	cxFala.Visible = true
@@ -370,6 +417,7 @@ local ABAS = { { "perfil", "PERFIL" }, { "tecnicas", "ÁRVORE DE HABILIDADES" },
 local FUNDO_DE: any = { tecnicas = { 0x1c060a, 0.03 }, mapa = { 0x0a1020, 0.05 }, perfil = { 0x000000, 0.75 }, armadura = { 0x000000, 0.35 }, dono = { 0x0a0806, 0.2 } }
 local NOVO: any = { armas = "perfil", roupas = "perfil", atributos = "perfil", lembra = "missoes" }
 local telas: any = nil
+local Cena: any = nil
 local abre
 abre = function(aba: string, titulo: string?, loja: boolean?, dados: any)
 	if not estado or not estado.classe then
@@ -476,6 +524,9 @@ abre = function(aba: string, titulo: string?, loja: boolean?, dados: any)
 	if armas then
 		for _, id in Dados.ORDEM_ARMAS do
 			local a = Dados.ARMAS[id]
+			if (a.bau or id == "maos") and not estado.armas[id] then
+				continue
+			end
 			table.insert(itens, { id = id, n = a.n, ic = a.ic, o = a.o, d = a.x .. (a.F and " Golpe carregado: " .. a.F .. "." or ""), a = a })
 		end
 	else
@@ -607,6 +658,7 @@ local function golpe()
 	local a = Dados.ARMAS[estado.arma]
 	prox = os.clock() + a.d * 0.9
 	evAcao:FireServer("atacar", dir)
+	Cena.fez("atacar")
 	if not a.tiro then
 		Efeitos.som("corte", r.Position, 0.45, a.dm and 0.8 or 1.1)
 	end
@@ -629,6 +681,7 @@ local function defendeIni()
 	if ocupada() or not corpo() or not estado then
 		return
 	end
+	Cena.fez("defender")
 	if estado.escudo then
 		mira()
 		evAcao:FireServer("defende", true)
@@ -859,7 +912,7 @@ local function montaBotoes()
 			alternaCorre()
 		end)
 	end
-	local L_ = Dados.tecnicas(estado.classe, estado.esp)
+	local L_ = Dados.tecnicas(estado.classe, estado.esp, estado.evo)
 	local lin = math.ceil(#L_ / 4)
 	local function tecla(b, t)
 		texto(b, t, UO(-2, -4), UO(18, 16), 12, 0xffd060, { FontFace = E.SERB, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.2, ZIndex = 5 })
@@ -1175,10 +1228,36 @@ evEfeito.OnClientEvent:Connect(function(tipo, pos, d)
 		Efeitos.faz(tipo, pos, d)
 	end
 end)
+local oFinal, tesouro
+do
+	-- o baú abriu: mostra o que saiu, uma linha de cada vez, sem parar o jogo
+	tesouro = function(nome, L_)
+		local f = quadro(gui, U2(0.5, 0, 0.2, 0), UO(300, 50 + #L_ * 26), 0x1c1208, 0.1, 12)
+		f.Name = "Tesouro"
+		f.AnchorPoint = V2(0.5, 0)
+		f.ZIndex = 11
+		borda(f, 0xffd45a, 2, 0)
+		texto(f, nome, UO(10, 8), U2(1, -20, 0, 26), 18, 0xffd45a, { FontFace = E.SERB, TextXAlignment = Enum.TextXAlignment.Center })
+		for i, t in L_ do
+			local x = texto(f, t, UO(14, 14 + i * 26), U2(1, -28, 0, 24), 15, CREME, { TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1, RichText = true })
+			TS:Create(x, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, i * 0.3), { TextTransparency = 0 }):Play()
+		end
+		Efeitos.som("bom", nil, 0.8, 0.8)
+		task.delay(4.4 + #L_ * 0.3, f.Destroy, f)
+	end
+end
 evAbre.OnClientEvent:Connect(function(tipo, nome, L_)
 	if tipo == "fala" then
 		fecha()
 		falar(nome, L_)
+	elseif tipo == "escolha" then
+		fecha()
+		falar(nome, L_.f, L_)
+	elseif tipo == "tesouro" then
+		tesouro(nome, L_)
+	elseif tipo == "final" then
+		fecha()
+		oFinal()
 	else
 		if tipo == "venceu" then
 			task.wait(1)
@@ -1190,6 +1269,7 @@ evAbre.OnClientEvent:Connect(function(tipo, nome, L_)
 	end
 end)
 local feixes: any = {}
+local treina
 evEstado.OnClientEvent:Connect(function(e)
 	local antes = estado
 	estado = e
@@ -1212,7 +1292,7 @@ evEstado.OnClientEvent:Connect(function(e)
 	end
 	hud.Visible = jan == nil and Camera.cena == nil and not limpa
 	Menu.recebeCfg(e.cfg)
-	if not antes or antes.classe ~= e.classe or antes.raca ~= e.raca or antes.esp ~= e.esp or antes.dono ~= e.dono or (antes.maestria < Dados.MAX_MAESTRIA) ~= (e.maestria < Dados.MAX_MAESTRIA) then
+	if not antes or antes.classe ~= e.classe or antes.raca ~= e.raca or antes.esp ~= e.esp or Dados.ehPaladino(antes) ~= Dados.ehPaladino(e) or antes.dono ~= e.dono or (antes.maestria < Dados.MAX_MAESTRIA) ~= (e.maestria < Dados.MAX_MAESTRIA) then
 		montaBotoes()
 	else
 		local function conta(x)
@@ -1235,9 +1315,10 @@ evEstado.OnClientEvent:Connect(function(e)
 			task.wait(3.4)
 			capitulo()
 			task.wait(2.6)
-			if not ocupada() then
-				abre("ajuda")
+			while ocupada() do
+				task.wait(0.3)
 			end
+			treina()
 		end)
 	elseif antes and E.capitulo(antes.missao) ~= E.capitulo(e.missao) then
 		task.delay(1.2, capitulo)
@@ -1362,6 +1443,10 @@ local function destino(p: Vector3): Vector3?
 			end
 		end
 	end
+	if not pos and Cena then
+		local a, b = Cena.destinoObra(estado, p)
+		reino, pos = a or 1, b
+	end
 	if not pos then
 		return nil
 	end
@@ -1483,6 +1568,28 @@ end }
 telas = Janelas.monta(U_)
 U_.telas = telas
 Menu.monta(U_)
+U_.ocupada, U_.destaca, U_.falar = ocupada, destaca, falar
+U_.bichos = function()
+	return ({ 2, 5, 9 })[estado and estado.cfg and estado.cfg.graf or 2] or 5
+end
+Cena = require(L:WaitForChild("Cenas") :: any)(U_)
+treina = function()
+	fecha()
+	Cena.treino(function(pulou)
+		banner(pulou and "BOA JORNADA!" or "MUITO BEM!", "Agora siga a seta da missão", 0xffd070)
+	end)
+end
+oFinal = function()
+	hud.Visible, ctl.Visible = false, false
+	Cena.fim(function()
+		hud.Visible, ctl.Visible = not limpa, not limpa
+		banner("🌌 VOCÊ É ONIPRESENTE!", "Abra o mapa e toque em qualquer lugar", 0xd8b8ff)
+	end)
+end
+U_.treina, U_.verFinal = treina, function()
+	fecha()
+	oFinal()
+end
 -- apertou Jogar (ou outro botão) na tela inicial
 comeca = function(depois: string?)
 	entrou = true
@@ -1552,6 +1659,11 @@ Run.RenderStepped:Connect(function(dt)
 		if jan and jan.passo then
 			jan.passo()
 		end
+	end
+	Cena.passo(dt, math.max(0, reinoAtual))
+	do
+		local c, r = corpo()
+		Musica.passo(dt, { pos = r and entrou and r.Position or nil, fMon = fMon, titulo = not entrou, chefe = cxChefe.Visible, reino = math.max(0, reinoAtual), sala = c ~= nil and c:GetAttribute("Sala") ~= nil })
 	end
 	local cam = workspace.CurrentCamera
 	if Efeitos.forca > 0.01 and cam then

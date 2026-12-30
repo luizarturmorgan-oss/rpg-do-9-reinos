@@ -38,6 +38,26 @@ Mapa.L = Lug
 Mapa.COVIL = V3(Cont.COVIL[1], 0, Cont.COVIL[2])
 Mapa.PVP, Mapa.DEZ = Lug[0].pvp, Lug[0].dez
 Mapa.DENTRO, Mapa.CENTRO = 318, 286 -- até onde vai cada reino e a Região Central
+-- lugares com música própria: a vila ninja, o Vale das Penas e a Grande Forja
+Mapa.VILAN, Mapa.VALE, Mapa.FORJA = V3(-180, 0, -125), V3(-242, 0, -15), V3(0, 0, 0)
+-- o que se mexe no ar de cada reino e só aparece na tela de quem está perto: {reino, ponto, tamanho da boca, como é}
+local CINZA = { tex = "fumaca", c = 0x4a4248, c2 = 0x8a8088, s = 14, s2 = 46, v = 9, vel = 17, ab = 9, ac = 1.5, n = 9, tr = 0.35, longe = 1100 }
+local BRASA = { tex = "brilho", c = 0xffd060, c2 = 0xff4a10, s = 1.6, s2 = 0.4, v = 2.6, vel = 46, ab = 24, ac = -30, n = 34, luz = 1, tr = 0, longe = 700 }
+local FOGO = { tex = "fogo", c = 0xffa040, c2 = 0xff3a10, s = 9, s2 = 3, v = 1.6, vel = 12, ab = 14, ac = 6, n = 22, luz = 1, tr = 0.2, longe = 700 }
+local CHUVISCO = { tex = "fumaca", c = 0xe8f8ff, s = 5, s2 = 11, v = 2.6, vel = 5, ab = 60, n = 14, tr = 0.72, longe = 320 }
+local LAREIRA = { tex = "fumaca", c = 0x9a949a, s = 1.6, s2 = 6, v = 5, vel = 6, ab = 8, ac = 0.8, n = 5, tr = 0.6, longe = 300 }
+local FAGULHA = { tex = "brilho", c = 0xffc050, c2 = 0xff6a20, s = 0.5, s2 = 0.1, v = 1.8, vel = 12, ab = 40, ac = -6, n = 16, luz = 1, tr = 0, longe = 260 }
+local BOLHAS = { tex = "brilho", c = 0xd0faff, s = 0.8, s2 = 1.3, v = 6, vel = 6, ab = 5, n = 9, luz = 0.7, tr = 0.3, longe = 320 }
+local VAGA = { tex = "brilho", c = 0xc890ff, c2 = 0x7a4aff, s = 0.9, s2 = 0.3, v = 5, vel = 3, ab = 40, ac = 0.6, n = 14, luz = 1, tr = 0.1, longe = 340 }
+local PETALA = { tex = "brilho", c = 0xffa8c8, s = 0.7, s2 = 0.5, v = 7, vel = 2.4, ab = 40, ac = -0.6, n = 12, tr = 0.1, longe = 260, baixo = true }
+Mapa.VIDA = {
+	{ 1, V3(-150, 60, -247), V3(16, 2, 16), CINZA }, { 1, V3(-150, 60, -247), V3(14, 2, 14), BRASA }, { 1, V3(-150, 59, -247), V3(16, 2, 16), FOGO },
+	{ 7, V3(55, 142, 245), V3(26, 2, 26), CINZA }, { 7, V3(55, 142, 245), V3(20, 2, 20), BRASA }, { 7, V3(55, 138, 245), V3(24, 2, 24), FOGO },
+	{ 2, V3(-70, 2, 258), V3(16, 2, 8), CHUVISCO }, { 3, V3(-160, -2, -20), V3(10, 2, 16), CHUVISCO }, { 4, V3(0, 14, 0), V3(14, 2, 14), FAGULHA }, { 4, V3(0, 34, 0), V3(8, 2, 8), LAREIRA },
+	{ 9, V3(0, -4, -60), V3(60, 2, 60), BOLHAS }, { 9, V3(-115, -4, 45), V3(40, 2, 40), BOLHAS }, { 9, V3(120, -4, 35), V3(40, 2, 40), BOLHAS }, { 9, V3(0, -4, 95), V3(70, 2, 40), BOLHAS },
+	{ 0, V3(0, 3, 0), V3(90, 2, 90), VAGA }, { 0, V3(0, 60, 0), V3(20, 20, 20), VAGA }, { 0, V3(145, 6, 15), V3(16, 8, 16), VAGA },
+	{ 8, V3(-180, 26, -125), V3(80, 4, 80), PETALA },
+}
 -- posição no mundo de um ponto do reino
 function Mapa.ponto(i: number, l: Vector3): Vector3
 	return i == 0 and l or (Mapa.lugar(i) * CF(l)).Position
@@ -114,6 +134,8 @@ function Mapa.moradores()
 		{ 0, "arena", "Juiz da Arena", "arena", c.arena, "torneio", "humano" },
 		{ 1, "cavalos", "Cavalariço", "cavalos", v.cavalos, "campones", "humano" },
 		{ 0, "cavalos", "Cavalariço", "cavalos", c.cavalos, "viajante", "humano" },
+		{ 1, "prumo", "Mestre Prumo", "prumo", v.prumo, "viajante", "anao" },
+		{ 4, "escudo", "Mestre do Escudo", "mestre", Lug[4].npc.escudo, "templario", "humano" },
 	}
 	local R = { "humano", "fera", "elfo", "anao", "anjo", "dragao", "demonio", "vampiro", "peixe", "humano", "anao" }
 	local G = { "cavaleiro", "barbaro", "cacador", "exilado", "clerigo", "draconico", "negro", "nobre", "comum", "norte", "barbaro" }
@@ -520,6 +542,36 @@ function Mapa.construir(pai: Instance)
 		end
 	end
 
+	-- boca de cada masmorra: arco de pedra bruta com um redemoinho e a placa
+	local function masmorras(i, L)
+		for _, q in Dados.MASM do
+			local p = q.k == i and L.masm[q.id]
+			if p then
+				local w = Mapa.ponto(i, p)
+				local fr = i == 0 and V3() or Mapa.ponto(i, V3())
+				base = CFrame.lookAt(w, V3(fr.X, w.Y, fr.Z))
+				local c = esc(q.t[2], 0.72)
+				B(11, 1, 7, 0, 0.2, 0, esc(c, 0.8), q.t[4] == "Marble" and "Marble" or "Slate")
+				for n = 0, 8 do
+					local a = -20 + n * 27.5
+					local x, y = -math.cos(rad(a)) * 4.8, 4.6 + sin(rad(a)) * 4.8
+					B(2.4 + n % 3 * 0.3, 2.5, 2.6 + n % 2 * 0.5, x, y, 0, n % 2 == 0 and c or esc(c, 1.14), "Slate", nil, 0, 0, a + (n % 3 - 1) * 9)
+				end
+				local v = B(8.2, 0.4, 8.2, 0, 4.6, 0, q.cor, "Neon", "c", 90, 0, 0, true)
+				v.Transparency = 0.3
+				v.Name = "Vortice"
+				luz(v, q.cor, 20, 1.6)
+				for s = -1, 1, 2 do
+					B(0.7, 3.4, 0.7, s * 6.4, 1.8, -2, 0x3a2c22, "Wood")
+					luz(B(1, 1.2, 1, s * 6.4, 4, -2, q.cor, "Neon", nil, 0, 45, 0, true), q.cor, 12, 1)
+					B(2.6, 1.8, 2.2, s * 7.4, 0.6, 2, c, "Slate", nil, 12, s * 30, 8)
+				end
+				texto(B(10, 1.8, 0.5, 0, 11.4, -0.6, 0x2c2a34, "Wood"), q.n, 0xffe2a0)
+				base = CF()
+			end
+		end
+	end
+
 	-- ========== lugares do site, peça por peça ==========
 	local portais = Instance.new("Folder")
 	portais.Name = "Portais"
@@ -593,6 +645,7 @@ function Mapa.construir(pai: Instance)
 	end
 	nova("Central")
 	monta(0)
+	masmorras(0, Mapa.L[0])
 	for i, r in Dados.REINOS do
 		local p = Mapa.roda(i)
 		local cf = CFrame.lookAt(p, V3())
@@ -897,6 +950,13 @@ function Mapa.construir(pai: Instance)
 			base = Mapa.TORRE(i)
 			local t = tq.tm
 			if L.torreG then
+				local antes = pasta
+				if i == 1 then
+					-- em pasta própria: a tela de cada jogador mostra até onde a obra dele chegou
+					pasta = Instance.new("Folder")
+					pasta.Name = "TorreValdoria"
+					pasta.Parent = raiz
+				end
 				torre(0, 0, 11, 92, t[2], esc(t[1], 0.8), t[4], r.cor)
 				for q = 1, 4 do
 					B(24.6, 1.6, 24.6, 0, q * 18, 0, esc(t[2], 0.78), t[4], "c")
@@ -909,6 +969,7 @@ function Mapa.construir(pai: Instance)
 				luz(B(6, 9, 0.6, 0, 4.6, -12.2, t[3], "Neon", nil, 0, 0, 0, true), t[3], 26, 1.4)
 				texto(B(15, 2.8, 0.6, 0, 13.6, -12.2, 0x2c2a34, "Wood"), tq.n, 0xffe2a0)
 				B(18, 0.8, 12, 0, 0.2, -14, esc(t[1], 1.1), "Cobblestone")
+				pasta = antes
 			else
 				-- placa na frente do Porteiro da Torre
 				B(0.6, 7, 0.6, -5, 3.5, -12, 0x4a3422, "Wood")
@@ -916,6 +977,7 @@ function Mapa.construir(pai: Instance)
 				texto(B(12, 2.6, 0.6, 0, 8, -12, 0x2c2a34, "Wood"), tq.n, 0xffe2a0)
 			end
 		end
+		masmorras(i, L)
 		-- Thalassia fica no fundo do mar: a água é um teto de vidro azul
 		if i == 9 then
 			base = Mapa.lugar(i)

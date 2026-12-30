@@ -44,7 +44,7 @@ type Perfil = { [string]: any }
 local P: { [Player]: Perfil } = {}
 -- ferramentas compartilhadas com o módulo Aventura (técnicas, torres, forja, cavalo...)
 local S: any = { P = P }
-local SALVA = { "giros", "raca", "classe", "moedas", "honra", "xp", "maestria", "pontos", "atr", "armas", "arma", "roupas", "roupa", "missao", "conta", "lugares", "kills", "cabelo", "corte", "lembra", "esp", "dom", "mats", "pecas", "uso", "gasta", "torres", "fases", "ped", "hr", "cfg" }
+local SALVA = { "giros", "raca", "classe", "moedas", "honra", "xp", "maestria", "pontos", "atr", "armas", "arma", "roupas", "roupa", "missao", "conta", "lugares", "kills", "cabelo", "corte", "lembra", "esp", "dom", "mats", "pecas", "uso", "gasta", "torres", "fases", "ped", "hr", "cfg", "obra", "itr", "mas", "evo", "espDe", "ven", "vig", "brx", "tut", "fim" }
 -- a honra soma no total e no reino em que o jogador está
 function S.honra(pl: Player, p: Perfil, n: number)
 	p.honra += n
@@ -61,7 +61,7 @@ function S.honra(pl: Player, p: Perfil, n: number)
 	end
 end
 local function novoPerfil(): Perfil
-	return { giros = Dados.GIROS, moedas = 50, honra = 0, xp = 0, maestria = 1, pontos = 0, atr = { forca = 0, vida = 0, mana = 0, poder = 0, vel = 0 }, armas = { espada = true }, arma = "espada", roupas = { comum = true, c_guerreiro = true, c_mago = true, c_arqueiro = true, ninja = true }, roupa = "comum", missao = 1, conta = 0, lugares = {}, kills = 0, cabelo = 1, corte = 1, lembra = {}, dom = {}, mats = {}, pecas = {}, uso = {}, gasta = {}, torres = {}, fases = 0, ped = {}, hr = {}, cd = {}, carregado = false }
+	return { giros = Dados.GIROS, moedas = 50, honra = 0, xp = 0, maestria = 1, pontos = 0, atr = { forca = 0, vida = 0, mana = 0, poder = 0, vel = 0 }, armas = { espada = true }, arma = "espada", roupas = { comum = true, c_guerreiro = true, c_mago = true, c_arqueiro = true, ninja = true }, roupa = "comum", missao = 1, conta = 0, lugares = {}, kills = 0, cabelo = 1, corte = 1, lembra = {}, dom = {}, mats = {}, pecas = {}, uso = {}, gasta = {}, torres = {}, fases = 0, ped = {}, hr = {}, obra = { s = 0, n = 0, g = {} }, itr = {}, mas = {}, masT = {}, evo = {}, espDe = {}, cd = {}, carregado = false }
 end
 local function carrega(pl: Player): Perfil
 	local p = novoPerfil()
@@ -118,7 +118,7 @@ local function vidaMax(p): number
 	return math.floor((100 + 10 * p.atr.vida) * atrRaca(p, 1) * S.mulVida(p))
 end
 local function manaMax(p): number
-	return math.floor((Dados.CLASSES[p.classe or "guerreiro"].mana + 10 * p.atr.mana) * atrRaca(p, 5))
+	return math.floor((Dados.CLASSES[p.classe or "guerreiro"].mana + 10 * p.atr.mana) * atrRaca(p, 5) + S.maisMana(p))
 end
 local function velocidade(p): number
 	local c = Dados.CLASSES[p.classe or "guerreiro"]
@@ -133,7 +133,7 @@ local function estado(pl: Player)
 	evEstado:FireClient(pl, {
 		raca = p.raca, giros = p.giros, classe = p.classe, moedas = p.moedas, honra = p.honra, xp = p.xp, maestria = p.maestria, falta = Dados.treino(p.maestria), pontos = p.pontos, atr = p.atr,
 		armas = p.armas, arma = p.arma, roupas = p.roupas, roupa = p.roupa, missao = p.missao, conta = p.conta, alvo = ms.q, lugares = p.lugares,
-		mana = p.mana, manaMax = manaMax(p), cabelo = p.cabelo, corte = p.corte, lembra = p.lembra, esp = p.esp, dom = p.dom, mats = p.mats, pecas = p.pecas, uso = p.uso, gasta = p.gasta, torres = p.torres, fases = p.fases, ped = p.ped, hr = p.hr, cfg = p.cfg, escudo = p.escudo, dono = S.dono(pl), semSave = p.semSave or loja == nil,
+		mana = p.mana, manaMax = manaMax(p), cabelo = p.cabelo, corte = p.corte, lembra = p.lembra, esp = p.esp, dom = p.dom, mats = p.mats, pecas = p.pecas, uso = p.uso, gasta = p.gasta, torres = p.torres, fases = p.fases, ped = p.ped, hr = p.hr, cfg = p.cfg, obra = p.obra, itr = p.itr, mas = p.mas, evo = p.evo, ven = p.ven, vig = p.vig, tut = p.tut, escudo = p.escudo, dono = S.dono(pl), semSave = p.semSave or loja == nil,
 	})
 end
 local function aviso(pl: Player, t: string, tipo: string?)
@@ -222,6 +222,8 @@ local function avancaMissao(pl: Player)
 	local n = Dados.MISSOES[p.missao]
 	if n.i == "fim" then
 		aviso(pl, "O dragão segurava os nove reinos. Agora é você.", "lembra")
+		p.fim = true
+		S.aoFim(pl)
 	elseif n.i == "chefe" and p["venceu_" .. n.k] then
 		-- já venceu este guardião nesta visita: não precisa repetir
 		task.delay(3, function()
@@ -565,7 +567,7 @@ function acoes.atacar(pl, p, dir)
 		return
 	end
 	task.delay(d * 0.4, function()
-		local dano = danoArma(p, a)
+		local dano = danoArma(p, a) * (a.gm and a.gm[p.combo] or 1)
 		local reto = mov == "fura" and 2.2 or nil
 		local ang = mov == "gira" and -2 or a.ang
 		bate(pl, a.al, ang, reto, dano, a.dm and 24 or 14, a.sg)
@@ -609,7 +611,7 @@ function acoes.forte(pl, p, dir, carga)
 	end
 	local k = a.k
 	local voltas = k == "gemeas" and 3 or 2
-	local mov = (k == "curva" or k == "gemeas" or k == "alabarda" or k == "mangual") and "gira" or (k == "estoque" or k == "lanca" or k == "katana") and "fura" or k == "foice" and "dir" or "cima"
+	local mov = (k == "curva" or k == "gemeas" or k == "alabarda" or k == "mangual") and "gira" or (k == "estoque" or k == "lanca" or k == "katana") and "fura" or k == "foice" and "dir" or k == "maos" and "chute" or "cima"
 	marcaGolpe(c, mov, d)
 	task.delay(d * 0.45, function()
 		local _, r2 = corpo(pl)
@@ -619,7 +621,7 @@ function acoes.forte(pl, p, dir, carga)
 		local pos = r2.Position
 		if not cheio then
 			bate(pl, a.al + 1.5, mov == "gira" and -2 or a.ang, mov == "fura" and 2.8 or nil, dano, a.dm and 34 or 22, (a.sg or 0) * 1.6)
-			if mov == "cima" then
+			if mov == "cima" and k ~= "maos" then
 				efeito((r2.CFrame * CF(0, -2.8, -a.al * 0.7)).Position, "chao", { raio = 7 })
 			end
 			return
@@ -856,7 +858,7 @@ function acoes.poder(pl, p, dir, n)
 	end
 	local id = nil
 	if type(n) == "number" then
-		id = Dados.tecnicas(p.classe, p.esp)[n]
+		id = Dados.tecnicas(p.classe, p.esp, p.evo)[n]
 	elseif n == "r1" or n == "r2" then
 		id = Dados.HAB_RACA[p.raca][n == "r1" and 1 or 2]
 	end
@@ -967,6 +969,9 @@ function pedidos.arma(pl, p, id)
 		estado(pl)
 		return true
 	end
+	if a.bau then
+		return false, "Esta só sai do baú grande das masmorras"
+	end
 	local faltaF, pagaF = nil, nil
 	if a.ana then
 		faltaF, pagaF = S.compraAna(pl, p, id, a)
@@ -1045,11 +1050,11 @@ function pedidos.visual(pl, p, cabelo, corte)
 	return true
 end
 -- volume, mouse e qualidade ficam guardados com o progresso
-function pedidos.cfg(_, p, som, mouse, inv, graf)
+function pedidos.cfg(_, p, som, mouse, inv, graf, mus)
 	local function n(v)
 		return type(v) == "number" and v == v and math.clamp(v, 0, 1) or 0.5
 	end
-	p.cfg = { som = n(som), mouse = n(mouse), inv = inv == true, graf = (graf == 1 or graf == 2) and graf or 3 }
+	p.cfg = { som = n(som), mus = type(mus) == "number" and n(mus) or nil, mouse = n(mouse), inv = inv == true, graf = (graf == 1 or graf == 2) and graf or 3 }
 	return true
 end
 function pedidos.salvar(pl, p)
@@ -1074,6 +1079,19 @@ function pedidos.arena(pl, p)
 	S.teleporta(pl, c, CFrame.lookAt(Mapa.PVP + V3(0, 4, 46), Mapa.PVP + V3(0, 4, 0)))
 	return true, "Dentro do círculo vale jogador contra jogador"
 end
+-- os números das músicas ficam no site: assim elas chegam sem precisar publicar o jogo de novo
+task.spawn(function()
+	for _ = 1, 3 do
+		local ok, t = pcall(function()
+			return game:GetService("HttpService"):GetAsync("https://mute-brook-e4a1.luizarturmorgan.workers.dev/roblox/musica.json", true)
+		end)
+		if ok and type(t) == "string" and #t < 4000 and t:sub(1, 1) == "{" then
+			L:SetAttribute("Musicas", t)
+			return
+		end
+		task.wait(20)
+	end
+end)
 -- manda o problema para a mesma caixa de avisos do site, sem o nome de ninguém
 function pedidos.problema(pl, p, tipo, t)
 	if type(tipo) ~= "string" or type(t) ~= "string" or #tipo > 40 then
@@ -1128,6 +1146,9 @@ local function conversa(pl: Player, tipo: string, id: string, nome: string)
 	if not p or not p.classe then
 		return
 	end
+	if S.fala(pl, p, tipo, id) then
+		return
+	end
 	if tipo == "armas" or tipo == "roupas" or tipo == "cavalos" then
 		evAbre:FireClient(pl, tipo, nome)
 		return
@@ -1159,7 +1180,7 @@ task.spawn(function()
 		Roupas.veste(m, { roupa = q[6], raca = q[7], pele = Dados.RACAS[q[7]].pele, cabelo = Boneco.CABELOS[i % #Boneco.CABELOS + 1], corte = i % 3 + 1 })
 		if q[2] == "guarda" then
 			Armas.empunha(m, "lanca1")
-		elseif q[2] == "ferreiro" then
+		elseif q[2] == "ferreiro" or q[2] == "prumo" then
 			Armas.empunha(m, "marreta1")
 		elseif q[2] == "bruxa" then
 			Armas.empunha(m, "cajado")
@@ -1555,10 +1576,11 @@ local function teleporta(pl: Player, c: Model, para: CFrame)
 	c:PivotTo(para)
 	evAviso:FireClient(pl, "", "portal")
 end
-for k, v in { corpo = corpo, aviso = aviso, efeito = efeito, estado = estado, perto = perto, mobs = mobs, poder = poder, acoes = acoes, pedidos = pedidos, fereMob = fereMob, alvosEm = alvosEm, marcaGolpe = marcaGolpe, magia = magia, emVolta = emVolta, tiro = tiro, mira = mira, ganhaXp = ganhaXp, salva = salva, cria = cria, tiraMob = tiraMob, teleporta = teleporta, aplicaCorpo = aplicaCorpo, manaMax = manaMax, evAviso = evAviso, evAbre = evAbre } do
+for k, v in { corpo = corpo, aviso = aviso, efeito = efeito, estado = estado, perto = perto, mobs = mobs, poder = poder, acoes = acoes, pedidos = pedidos, fereMob = fereMob, alvosEm = alvosEm, marcaGolpe = marcaGolpe, magia = magia, emVolta = emVolta, tiro = tiro, mira = mira, ganhaXp = ganhaXp, salva = salva, cria = cria, tiraMob = tiraMob, teleporta = teleporta, aplicaCorpo = aplicaCorpo, manaMax = manaMax, evAviso = evAviso, evAbre = evAbre, fereJogador = fereJogador, mapa = mapa } do
 	S[k] = v
 end
 require(L:WaitForChild("Aventura") :: any)(S)
+require(L:WaitForChild("Mais") :: any)(S)
 local pastaPortais = mapa:FindFirstChild("Portais")
 local LUG = { { "poco", Mapa.L[1].poco, 13 }, { "castelo", Mapa.L[1].castelo, 10 }, { "portao", Mapa.L[1].portao, 14 } }
 task.spawn(function()
@@ -1710,6 +1732,7 @@ local function entra(pl: Player)
 		task.spawn(personagem, pl, pl.Character)
 	end
 	local p = carrega(pl)
+	S.ajeita(p)
 	p.carregado = true
 	p.mana = manaMax(p)
 	if not pl.Parent then

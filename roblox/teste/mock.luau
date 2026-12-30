@@ -310,8 +310,10 @@ function M.ClearAllChildren(o) for _, c in table.clone(o._ch) do M.Destroy(c) en
 function M.GetChildren(o) return table.clone(o._ch) end
 function M.GetDescendants(o) return desc(o, {}) end
 function M.WaitForChild(o, n, t) local lim = agoraV + (t or 8) while true do local c = M.FindFirstChild(o, n) if c then return c end if agoraV > lim then if not t then error("WaitForChild sem fim: " .. o._v.Name .. "." .. n) end return nil end task.wait() end end
-function M.SetAttribute(o, k, v) local t = typeof(v) if not (t == "nil" or t == "number" or t == "string" or t == "boolean" or t == "Vector3" or t == "Color3") then error("atributo invalido " .. t, 2) end o._at[k] = v end
+function M.SetAttribute(o, k, v) local t = typeof(v) if not (t == "nil" or t == "number" or t == "string" or t == "boolean" or t == "Vector3" or t == "Color3") then error("atributo invalido " .. t, 2) end o._at[k] = v if o._s and o._s["@" .. k] then o._s["@" .. k]:fire() end end
+function M.JSONDecode(_, t) local r = {} for k, v in t:gmatch("\"(%w+)\":(%d+)") do r[k] = tonumber(v) end return r end
 function M.GetAttribute(o, k) return o._at[k] end
+function M.GetAttributeChangedSignal(o, k) k = "@" .. k if not o._s[k] then o._s[k] = sinal() end return o._s[k] end
 function M.Destroy(o) if o._morto then return end poePai(o, nil) o._morto = true for _, c in table.clone(o._ch) do M.Destroy(c) end end
 function M.GetPropertyChangedSignal(o, k) if not o._i.p[k] then error("sem prop " .. k) end k = "~" .. k if not o._s[k] then o._s[k] = sinal() end return o._s[k] end
 function M.PivotTo(o, c)
@@ -342,7 +344,8 @@ function M.FillCylinder(_, c, h, r, m) assert(typeof(c) == "CFrame" and h > 0 an
 function M.FillWedge(_, c, t, m) assert(typeof(c) == "CFrame" and typeof(t) == "Vector3" and m.EnumType == "Material") terr["w" .. m.Name] = (terr["w" .. m.Name] or 0) + 1 end
 function M.FillBall(_, c, r, m) assert(typeof(c) == "Vector3" and r > 0 and m.EnumType == "Material") terr["e" .. m.Name] = (terr["e" .. m.Name] or 0) + 1 end
 function M.SetMaterialColor(_, m, c) assert(m.EnumType == "Material" and typeof(c) == "Color3") local OK = { Asphalt = 1, Basalt = 1, Brick = 1, Cobblestone = 1, Concrete = 1, CrackedLava = 1, Glacier = 1, Grass = 1, Ground = 1, Ice = 1, LeafyGrass = 1, Limestone = 1, Mud = 1, Pavement = 1, Rock = 1, Salt = 1, Sand = 1, Sandstone = 1, Slate = 1, Snow = 1, WoodPlanks = 1 } assert(OK[m.Name], "terreno sem cor para " .. m.Name) end
-function M.Raycast(_, a, b, p) assert(typeof(a) == "Vector3" and typeof(b) == "Vector3" and typeof(p) == "RaycastParams") return nil end
+function M.Raycast(_, a, b, p) assert(typeof(a) == "Vector3" and typeof(b) == "Vector3" and typeof(p) == "RaycastParams") if CHAOR and a.Y > 0 and a.Y + b.Y < 0 then return { Instance = TERR_, Material = Enum.Material.Grass, Normal = V3(0, 1, 0), Position = V3(a.X, 0, a.Z) } end return nil end
+function M.Clone(o) local de = {} local function c(x) local n = novaI(x._c) for k, v in x._v do n._v[k] = v end for k, v in x._at do n._at[k] = v end de[x] = n for _, f in x._ch do poePai(c(f), n) end return n end local r = c(o) for _, n in de do for k, v in n._v do if de[v] then n._v[k] = de[v] end end end return r end
 function M.Play(o) o._toca = true
 	if o._tw then local t = o._tw task.delay(t.t, function() if not t.o._morto then for k, v in t.p do t.o[k] = v end end end) end end
 -- remotos
@@ -362,7 +365,7 @@ API.c.RemoteFunction[2].OnServerInvoke = "wany"
 local game = novaI("DataModel")
 local workspace = novaI("Workspace") workspace._v.Name = "Workspace"
 poePai(workspace, game)
-workspace._v.Gravity = 196.2
+workspace._v.Gravity = 196.2 TERR_ = M.FindFirstChildOfClass(workspace, "Terrain") or novaI("Terrain")
 local terrI = novaI("Terrain") poePai(terrI, workspace) workspace._v.Terrain = terrI
 local cam = novaI("Camera") poePai(cam, workspace) workspace._v.CurrentCamera = cam
 cam._v.CFrame = CFrame.new(0, 10, 20)
