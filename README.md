@@ -38,6 +38,8 @@ O progresso fica salvo no próprio aparelho. Para levar para outro, use **Progre
 [Three.js](https://threejs.org) r128 (licença MIT), incluído no arquivo `three.min.js`.
 
 
+Bonecos prontos (Cavaleiro, Bárbaro, Mago, Ladino, Encapuzado e as Caveiras): [KayKit Adventurers](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0) e [KayKit Skeletons](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0), de [Kay Lousberg](https://kaylousberg.com) (CC0), adaptados para os movimentos do jogo nos arquivos `modelos.bin` e `modelos.webp`.
+
 Corpos humanos feitos a partir da malha base do [MakeHuman](http://www.makehumancommunity.org) (CC0). Movimentos feitos a partir das gravações da [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu).
 
 O jogo é publicado sozinho no GitHub Pages e na Cloudflare a cada envio para a branch `main`.
