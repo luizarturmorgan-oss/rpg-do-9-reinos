@@ -1,4 +1,4 @@
-// joga noites inteiras no simulador. uso: node noite.mjs tarefas|roubo|bailarina|coelhao|porta|visita
+// joga noites inteiras no simulador. uso: node noite.mjs tarefas|roubo|bailarina|coelhao|porta|visita|dupla|celular
 import {roda} from './roda.mjs';
 const qual=process.argv[2]||'tarefas';
 const so=n=>[['chegada = { Mordomo = 20, Bailarina = 125, Coelhao = 245 }',`chegada = { ${n} }`]];
@@ -10,7 +10,7 @@ poePai(LP,Plrs) if DOIS then poePai(BIA,Plrs) end
 task.spawn(function() MOD.Servidor() end) task.spawn(function() MOD.Cliente() end)
 anda(.5)
 local gui=LP.PlayerGui.Turno
-gui.Inicio.Jogar.Activated:fire()
+gui.Inicio.Caixa.Jogar.Activated:fire()
 local vis={} local function at(k) return E:GetAttribute(k) end
 pastaL.Efeito.OnClientEvent:Connect(function(t,a,b) if t=="aviso" then vis[#vis+1]=a end end)
 local t=0 while at("Fase")~="noite" and t<40 do anda(.5) t+=.5 end
@@ -67,6 +67,13 @@ local n=0 for _,q in workspace:GetChildren() do if q.Name=="Solto" then n+=1 end
 -- esconderijo
 poe(V3(-19,18,6)) usa("Armário") est("escondido",LP:GetAttribute("Escondido"),R().Position,R().Anchored) usa("Armário") est("saiu",LP:GetAttribute("Escondido"),R().Position)
 return fim()`],
+celular:[so(''),`
+anda(1) local function toca(n) local b=gui.Hud["Toque"..n] b.Activated:fire() anda(.3) end
+local lv=cam.CFrame.LookVector local i={Position=V3(600,150,0)} UIS.TouchStarted:fire(i,false) i.Position=V3(500,150,0) UIS.TouchMoved:fire(i,false) UIS.TouchEnded:fire(i,false) anda(.2) est("girou",(cam.CFrame.LookVector-lv).Magnitude)
+lv=cam.CFrame.LookVector i={Position=V3(100,150,0)} UIS.TouchStarted:fire(i,false) i.Position=V3(50,150,0) UIS.TouchMoved:fire(i,false) anda(.2) est("direcional nao gira",(cam.CFrame.LookVector-lv).Magnitude)
+local h=LP.Character.Humanoid toca("Agachar") est("agachado",h.WalkSpeed) toca("Agachar") est("em pe",h.WalkSpeed) h._v.MoveDirection=V3(0,0,-1) toca("Correr") est("correndo",h.WalkSpeed) toca("Correr")
+toca("Luz") est("lanterna",LP.Character:GetAttribute("Lanterna")) toca("Bater") est("golpe",LP.Character:GetAttribute("Golpe")) usa("Bebê") est("botao chao",gui.Hud["ToqueChão"].Visible) toca("Chão") est("bebe",bebeN():GetAttribute("Pose")) toca("Cair") est("mole",LP.Character:GetAttribute("Mole"))
+return fim()`],
 visita:[so(''),`
 usa("Bebê") while at("Hora")<5 and at("Fase")=="noite" do anda(1) if prompt("Porta da frente") then usa("Porta da frente") anda(1.5) local c={} for _,m in workspace.Criaturas:GetChildren() do c[#c+1]=m.Name end est("abriu",table.concat(c,","),"mole",LP.Character:GetAttribute("Mole"),"porta aberta",not workspace.Casa.PortaDaFrente.Esquerda.Folha.CanCollide) anda(6) est("porta fechou",workspace.Casa.PortaDaFrente.Esquerda.Folha.CanCollide) end end
 -- amigo acorda amigo
@@ -77,4 +84,4 @@ local t=0 while not BIA:GetAttribute("Caido") and t<150 and at("Fase")=="noite" 
 est("Bia caiu",BIA:GetAttribute("Caido"),t,at("Fase"))
 local p=prompt("Bia") if p then poe(p.Parent.Position+V3(2,1,0)) p.Triggered:fire(LP) anda(.3) est("acordou: caido",BIA:GetAttribute("Caido"),"coracoes",BIA:GetAttribute("Coracoes"),"mole",BIA.Character:GetAttribute("Mole")) else diz("sem prompt") end
 return fim()`]};
-const [tr,c]=T[qual];console.log('== '+qual+'\n'+(await roda(`local DOIS=${qual=='dupla'} local SEMENTE=${process.argv[3]||7}\n`+base+c,tr)).slice(0,4500));process.exit(0)
+const [tr,c]=T[qual];console.log('== '+qual+'\n'+(await roda(`local DOIS=${qual=='dupla'} local SEMENTE=${process.argv[3]||7}\n`+base+c,tr,qual=='celular')).slice(0,4500));process.exit(0)

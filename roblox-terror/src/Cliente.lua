@@ -1,4 +1,4 @@
--- Câmera, teclado, mouse, lanterna e telas de quem joga no PC
+-- Câmera, controles (teclado e mouse, ou toque no celular), lanterna e telas
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
@@ -21,6 +21,14 @@ gui.Name = "Turno"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.Parent = eu:WaitForChild("PlayerGui")
+local TOQUE = UIS.TouchEnabled and not UIS.KeyboardEnabled
+-- em tela pequena tudo encolhe junto
+local ESCALA = math.clamp(cam.ViewportSize.Y / 660, 0.5, 1)
+local function encolhe(o)
+	local u = Instance.new("UIScale")
+	u.Scale = ESCALA
+	u.Parent = o
+end
 local function novo(classe, pai, pr)
 	local o = Instance.new(classe)
 	for k, v in pr do
@@ -41,14 +49,18 @@ local function texto(pai, t, tam, pos, size, pr)
 	return o
 end
 local hud = novo("Frame", gui, { Name = "Hud", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
-local cartao = novo("Frame", hud, { Position = UDim2.new(0.5, -180, 0, 64), Size = UDim2.fromOffset(360, 92), BackgroundColor3 = C3(18, 20, 34), BackgroundTransparency = 0.25, BorderSizePixel = 0 })
+local cartao = novo("Frame", hud, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, TOQUE and 40 or 64), Size = UDim2.fromOffset(360, 92), BackgroundColor3 = C3(18, 20, 34), BackgroundTransparency = 0.25, BorderSizePixel = 0 })
 canto(cartao, 12)
 local relogio = texto(cartao, "00:00", 30, UDim2.fromOffset(16, 8), UDim2.fromOffset(120, 34), { Font = TITULO, TextColor3 = C3(255, 214, 120) })
 local tarefaT = texto(cartao, "", 16, UDim2.fromOffset(16, 42), UDim2.new(1, -32, 0, 42), { TextYAlignment = Enum.TextYAlignment.Top })
-local coracoes = texto(hud, "", 30, UDim2.new(0, 24, 1, -112), UDim2.fromOffset(200, 34), { TextColor3 = C3(240, 74, 84) })
+encolhe(cartao)
+-- no celular o canto de baixo é do direcional, então vida e fôlego sobem
+local coracoes = texto(hud, "", 30, TOQUE and UDim2.fromOffset(24, 62) or UDim2.new(0, 24, 1, -112), UDim2.fromOffset(200, 34), { TextColor3 = C3(240, 74, 84) })
+encolhe(coracoes)
 local function barra(y, nome, cor)
-	local b = novo("Frame", hud, { Position = UDim2.new(0, 24, 1, y), Size = UDim2.fromOffset(200, 16), BackgroundColor3 = C3(18, 20, 34), BackgroundTransparency = 0.25, BorderSizePixel = 0 })
+	local b = novo("Frame", hud, { Position = TOQUE and UDim2.fromOffset(24, 92) or UDim2.new(0, 24, 1, y), Size = UDim2.fromOffset(200, 16), BackgroundColor3 = C3(18, 20, 34), BackgroundTransparency = 0.25, BorderSizePixel = 0 })
 	canto(b, 8)
+	encolhe(b)
 	local f = novo("Frame", b, { Name = "Cheio", Size = UDim2.fromScale(1, 1), BackgroundColor3 = cor, BorderSizePixel = 0 })
 	canto(f, 8)
 	local t = texto(b, nome, 12, UDim2.fromOffset(10, 0), UDim2.new(1, -20, 1, 0))
@@ -56,8 +68,9 @@ local function barra(y, nome, cor)
 end
 local folego = barra(-70, "Fôlego", C3(96, 190, 120))
 -- cartão do bebê, à direita
-local cb = novo("Frame", hud, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 64), Size = UDim2.fromOffset(230, 92), BackgroundColor3 = C3(18, 20, 34), BackgroundTransparency = 0.25, BorderSizePixel = 0 })
+local cb = novo("Frame", hud, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, TOQUE and 40 or 64), Size = UDim2.fromOffset(230, 92), BackgroundColor3 = C3(18, 20, 34), BackgroundTransparency = 0.25, BorderSizePixel = 0 })
 canto(cb, 12)
+encolhe(cb)
 local bebeT = texto(cb, "Bebê", 16, UDim2.fromOffset(14, 8), UDim2.new(1, -28, 0, 20))
 local function barrinha(y, nome, cor)
 	texto(cb, nome, 12, UDim2.fromOffset(14, y), UDim2.fromOffset(50, 14))
@@ -68,8 +81,10 @@ local function barrinha(y, nome, cor)
 	return f
 end
 local fomeB, choroB = barrinha(38, "Fome", C3(240, 170, 70)), barrinha(62, "Choro", C3(110, 170, 250))
-local itens = texto(hud, "", 16, UDim2.new(0.5, -250, 1, -64), UDim2.fromOffset(500, 24), { TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.5 })
-local avisoT = texto(hud, "", 24, UDim2.new(0.5, -350, 0, 176), UDim2.fromOffset(700, 60), { Font = TITULO, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.3, TextTransparency = 1 })
+local itens = texto(hud, "", 16, UDim2.new(0.5, 0, 1, -40), UDim2.fromOffset(500, 44), { AnchorPoint = Vector2.new(0.5, 1), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.5 })
+local avisoT = texto(hud, "", 24, UDim2.new(0.5, 0, 0, TOQUE and 104 or 176), UDim2.fromOffset(700, 60), { AnchorPoint = Vector2.new(0.5, 0), Font = TITULO, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.3, TextTransparency = 1 })
+encolhe(itens)
+encolhe(avisoT)
 local mira = novo("Frame", hud, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(5, 5), BackgroundColor3 = C3(255, 255, 255), BackgroundTransparency = 0.4, BorderSizePixel = 0 })
 canto(mira, 3)
 local perigo = novo("Frame", gui, { Name = "Perigo", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C3(120, 0, 10), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 0 })
@@ -79,24 +94,34 @@ local marcaT = texto(marca, "Bebê", 15, UDim2.fromScale(0, 0), UDim2.fromScale(
 
 -- tela inicial e tela de fim
 local inicio = novo("Frame", gui, { Name = "Inicio", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C3(10, 12, 24), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 5 })
-texto(inicio, "Turno da Meia-Noite", 64, UDim2.new(0.5, -450, 0.5, -210), UDim2.fromOffset(900, 76), { Font = TITULO, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C3(255, 214, 120), ZIndex = 6 })
-texto(inicio, "Você e seus amigos são babás. Cuidem do bebê até as 6h e não deixem as criaturas levarem ele.", 19, UDim2.new(0.5, -330, 0.5, -128), UDim2.fromOffset(660, 50), { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6 })
+local caixa = novo("Frame", inicio, { Name = "Caixa", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(940, 460), BackgroundTransparency = 1, ZIndex = 5 })
+encolhe(caixa)
+texto(caixa, "Turno da Meia-Noite", 64, UDim2.new(0.5, -450, 0.5, -210), UDim2.fromOffset(900, 76), { Font = TITULO, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C3(255, 214, 120), ZIndex = 6 })
+texto(caixa, "Você e seus amigos são babás. Cuidem do bebê até as 6h e não deixem as criaturas levarem ele.", 19, UDim2.new(0.5, -330, 0.5, -128), UDim2.fromOffset(660, 50), { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6 })
 local TECLAS = {
 	{ "W A S D", "Andar" }, { "Mouse", "Olhar" }, { "Shift", "Correr (faz barulho)" }, { "C", "Agachar" }, { "E", "Usar, pegar, abrir" },
 	{ "Clique", "Bater / empurrar" }, { "Q", "Colocar o bebê no chão" }, { "F", "Lanterna" }, { "R", "Cair mole" }, { "M", "Soltar o mouse" },
 }
+if TOQUE then
+	TECLAS = {
+		{ "Esquerda", "Arraste para andar" }, { "Direita", "Arraste para olhar" }, { "Correr", "Faz barulho" }, { "Agachar", "Anda sem barulho" }, { "Bater", "Empurra ou usa a frigideira" },
+		{ "Chão", "Coloca o bebê no chão" }, { "Luz", "Lanterna" }, { "Cair", "Cai mole" },
+	}
+end
 for i, q in TECLAS do
 	local x, y = (i - 1) % 2, math.floor((i - 1) / 2)
 	local p = UDim2.new(0.5, -330 + x * 340, 0.5, -60 + y * 30)
-	texto(inicio, q[1], 16, p, UDim2.fromOffset(90, 24), { TextColor3 = C3(255, 214, 120), ZIndex = 6 })
-	texto(inicio, q[2], 16, p + UDim2.fromOffset(96, 0), UDim2.fromOffset(230, 24), { ZIndex = 6 })
+	texto(caixa, q[1], 16, p, UDim2.fromOffset(90, 24), { TextColor3 = C3(255, 214, 120), ZIndex = 6 })
+	texto(caixa, q[2], 16, p + UDim2.fromOffset(96, 0), UDim2.fromOffset(230, 24), { ZIndex = 6 })
 end
-local jogar = novo("TextButton", inicio, { Name = "Jogar", Text = "Jogar", Font = TITULO, TextSize = 30, TextColor3 = C3(30, 20, 10), BackgroundColor3 = C3(255, 196, 84), Position = UDim2.new(0.5, -120, 0.5, 116), Size = UDim2.fromOffset(240, 60), ZIndex = 6, BorderSizePixel = 0 })
+local jogar = novo("TextButton", caixa, { Name = "Jogar", Text = "Jogar", Font = TITULO, TextSize = 30, TextColor3 = C3(30, 20, 10), BackgroundColor3 = C3(255, 196, 84), Position = UDim2.new(0.5, -120, 0.5, 116), Size = UDim2.fromOffset(240, 60), ZIndex = 6, BorderSizePixel = 0 })
 canto(jogar, 14)
-texto(inicio, "Falar no chat também faz barulho. Fiquem quietos...", 15, UDim2.new(0.5, -300, 0.5, 188), UDim2.fromOffset(600, 24), { TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 0.25, ZIndex = 6 })
+texto(caixa, "Falar no chat também faz barulho. Fiquem quietos...", 15, UDim2.new(0.5, -300, 0.5, 188), UDim2.fromOffset(600, 24), { TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 0.25, ZIndex = 6 })
 local meio = novo("Frame", gui, { Name = "Meio", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C3(0, 0, 0), BackgroundTransparency = 0.5, BorderSizePixel = 0, Visible = false, ZIndex = 3 })
-local meioT = texto(meio, "", 60, UDim2.new(0.5, -450, 0.5, -70), UDim2.fromOffset(900, 76), { Font = TITULO, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 })
-local meioS = texto(meio, "", 22, UDim2.new(0.5, -400, 0.5, 14), UDim2.fromOffset(800, 60), { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 })
+local caixaM = novo("Frame", meio, { Name = "Caixa", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(940, 300), BackgroundTransparency = 1, ZIndex = 3 })
+encolhe(caixaM)
+local meioT = texto(caixaM, "", 60, UDim2.new(0.5, -450, 0.5, -70), UDim2.fromOffset(900, 76), { Font = TITULO, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 })
+local meioS = texto(caixaM, "", 22, UDim2.new(0.5, -400, 0.5, 14), UDim2.fromOffset(800, 60), { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 4 })
 
 local solto = true -- mouse solto (menu)
 jogar.Activated:Connect(function()
@@ -245,6 +270,61 @@ UIS.InputChanged:Connect(function(i, usado)
 	end
 end)
 
+-- ---------- toque ----------
+local botoes = {}
+if TOQUE then
+	-- arrastar o dedo do lado direito vira a câmera (só dedos que não começaram em botão ou direcional)
+	local dedos = {}
+	UIS.TouchStarted:Connect(function(i, usado)
+		if not usado and i.Position.X > cam.ViewportSize.X * 0.42 then
+			dedos[i] = i.Position
+		end
+	end)
+	UIS.TouchMoved:Connect(function(i)
+		local antes = dedos[i]
+		if antes and not inicio.Visible then
+			yaw -= (i.Position.X - antes.X) * 0.0075
+			pitch = math.clamp(pitch - (i.Position.Y - antes.Y) * 0.006, -1.25, 1.1)
+			dedos[i] = i.Position
+		end
+	end)
+	UIS.TouchEnded:Connect(function(i)
+		dedos[i] = nil
+	end)
+	-- x e y contados do canto de baixo à direita, em volta do botão de pular do Roblox
+	local function bt(nome, x, y, tam, cor, f)
+		local b = novo("TextButton", hud, { Name = "Toque" .. nome, Text = nome, Font = TEXTO, TextSize = 15, TextColor3 = C3(245, 240, 228), BackgroundColor3 = cor, BackgroundTransparency = 0.3, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -x, 1, -y), Size = UDim2.fromOffset(tam, tam), BorderSizePixel = 0, ZIndex = 2 })
+		canto(b, tam)
+		b.Activated:Connect(function()
+			f()
+		end)
+		botoes[nome] = b
+	end
+	local ESC = C3(28, 32, 54)
+	bt("Bater", 196, 62, 78, C3(170, 50, 50), function()
+		if eu:GetAttribute("Caido") then
+			assiste += 1
+		else
+			Acao:FireServer("bater")
+		end
+	end)
+	bt("Correr", 158, 136, 66, ESC, function()
+		correndo = not correndo
+	end)
+	bt("Agachar", 76, 160, 62, ESC, function()
+		agachado = not agachado
+	end)
+	bt("Luz", 272, 44, 50, ESC, function()
+		Acao:FireServer("lanterna")
+	end)
+	bt("Cair", 256, 104, 50, ESC, function()
+		Acao:FireServer("mole")
+	end)
+	bt("Chão", 226, 160, 50, ESC, function()
+		Acao:FireServer("soltar")
+	end)
+end
+
 -- ---------- lanternas de todo mundo ----------
 local lanternas = {}
 local function lanterna(pl)
@@ -314,9 +394,11 @@ Run.RenderStepped:Connect(function(dt)
 	local agora = os.clock()
 	local c, r, h = corpo()
 	local noite = Estado:GetAttribute("Fase") == "noite"
-	UIS.MouseBehavior = solto and Enum.MouseBehavior.Default or Enum.MouseBehavior.LockCenter
-	UIS.MouseIconEnabled = solto
-	if not solto then
+	if not TOQUE then
+		UIS.MouseBehavior = solto and Enum.MouseBehavior.Default or Enum.MouseBehavior.LockCenter
+		UIS.MouseIconEnabled = solto
+	end
+	if not solto and not TOQUE then
 		local d = UIS:GetMouseDelta()
 		yaw -= d.X * 0.0042
 		pitch = math.clamp(pitch - d.Y * 0.0036, -1.25, 1.1)
@@ -445,11 +527,16 @@ Run.RenderStepped:Connect(function(dt)
 	local leva = Estado:GetAttribute("Levando")
 	bebeT.Text = leva and "SENDO LEVADO!" or choro >= 70 and "Chorando! Atrai criaturas" or eu:GetAttribute("Bebe") and "No seu colo" or "Bebê"
 	bebeT.TextColor3 = (leva or choro >= 70) and CORES.ruim or CORES.normal
+	if TOQUE then
+		botoes["Chão"].Visible = eu:GetAttribute("Bebe") == true
+		botoes.Correr.BackgroundColor3 = correndo and C3(60, 140, 90) or C3(28, 32, 54)
+		botoes.Agachar.BackgroundColor3 = agachado and C3(60, 140, 90) or C3(28, 32, 54)
+	end
 	local I = {}
 	if eu:GetAttribute("Caido") then
-		table.insert(I, "Você desmaiou. Um amigo pode te acordar. Clique para ver os outros.")
+		table.insert(I, "Você desmaiou. Um amigo pode te acordar. " .. (TOQUE and "Toque em Bater" or "Clique") .. " para ver os outros.")
 	elseif eu:GetAttribute("Escondido") then
-		table.insert(I, "Escondido. Aperte E para sair.")
+		table.insert(I, TOQUE and "Escondido. Toque no botão do armário para sair." or "Escondido. Aperte E para sair.")
 	else
 		if eu:GetAttribute("Panela") then
 			table.insert(I, "Frigideira x" .. eu:GetAttribute("Panela"))
@@ -460,7 +547,7 @@ Run.RenderStepped:Connect(function(dt)
 		if eu:GetAttribute("Brinquedo") then
 			table.insert(I, "Ursinho")
 		end
-		if eu:GetAttribute("Bebe") then
+		if eu:GetAttribute("Bebe") and not TOQUE then
 			table.insert(I, "Q: colocar o bebê no chão")
 		end
 	end

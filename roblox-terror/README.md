@@ -1,4 +1,4 @@
-# Turno da Meia-Noite (Roblox, PC)
+# Turno da Meia-Noite (Roblox, PC e celular)
 
 Você e seus amigos são babás. Cuidem do bebê da meia-noite às 6h e não deixem as criaturas levarem ele. O boneco é molenga: balança andando e cai mole quando apanha.
 
@@ -13,4 +13,4 @@ Você e seus amigos são babás. Cuidem do bebê da meia-noite às 6h e não dei
 
 ## Testar e montar
 Numa pasta vazia: `npm i luau-web @rbxts/types three@0.160`, rodar `../roblox/teste/api.py`, pôr um atalho de `node_modules` em `teste/`, e então:
-`node casa.mjs` (caminhos e peças), `node noite.mjs tarefas|roubo|bailarina|coelhao|porta|visita|dupla`, `node foto.cjs` (fotos), `node gera.mjs` e o programa de `../roblox/teste/rust` para gravar o `.rbxl`.
+`node casa.mjs` (caminhos e peças), `node noite.mjs tarefas|roubo|bailarina|coelhao|porta|visita|dupla|celular`, `node telas.mjs cel` ou `pc` (telas), `node foto.cjs` (fotos), `node gera.mjs` e o programa de `../roblox/teste/rust` para gravar o `.rbxl`.
