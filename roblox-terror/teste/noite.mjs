@@ -74,6 +74,41 @@ lv=cam.CFrame.LookVector i={Position=V3(100,150,0)} UIS.TouchStarted:fire(i,fals
 local h=LP.Character.Humanoid toca("Agachar") est("agachado",h.WalkSpeed) toca("Agachar") est("em pe",h.WalkSpeed) h._v.MoveDirection=V3(0,0,-1) toca("Correr") est("correndo",h.WalkSpeed) toca("Correr")
 toca("Luz") est("lanterna",LP.Character:GetAttribute("Lanterna")) toca("Bater") est("golpe",LP.Character:GetAttribute("Golpe")) usa("Bebê") est("botao chao",gui.Hud["ToqueChão"].Visible) toca("Chão") est("bebe",bebeN():GetAttribute("Pose")) toca("Cair") est("mole",LP.Character:GetAttribute("Mole"))
 return fim()`],
+nenem:[so('Mordomo = 2'),`
+usa("Bebê") anda(3) local m=workspace.Criaturas.Mordomo local r=m.PrimaryPart
+local function olha(v) LP.Character:SetAttribute("Olhar",v) end
+local function frente(d) poe(V3(-3,3,10)) r.CFrame=look(V3(-3,5,10-d),V3(-3,5,-30)) m.Humanoid._vai=nil end
+-- neném no bicho
+frente(14) anda(.07) olha(V3(0,0,-1)) pastaL.Acao:FireServer("voadora") anda(.1) est("voadora com bebe recusada",LP.Character:GetAttribute("Pose"))
+frente(6) pastaL.Acao:FireServer("tacar") for i=1,6 do anda(.06) local b=bebeN().PrimaryPart if not b.Anchored and not LP:GetAttribute("Bebe") then b.CFrame=b.CFrame+b.AssemblyLinearVelocity*.06 end if m:GetAttribute("Mole") then break end end
+est("nenenzada: bicho mole",m:GetAttribute("Mole"),"bebe vel",bebeN().PrimaryPart.AssemblyLinearVelocity,"colide",bebeN().PrimaryPart.CanCollide)
+bebeN().PrimaryPart.AssemblyLinearVelocity=V3(0,0,0) anda(.8) est("bebe pousou",bebeN():GetAttribute("Pose"),bebeN():GetAttribute("Mole"),bebeN().PrimaryPart.Anchored,bebeN().PrimaryPart.Position)
+est("feliz",at("Choro")) return fim()`],
+corrida:[so(''),`
+-- corre de verdade (tecla Shift + direção) e deixa o cliente perceber sozinho
+local h=LP.Character.Humanoid UIS.InputBegan:fire({KeyCode=Enum.KeyCode.LeftShift,UserInputType=Enum.UserInputType.Keyboard},false)
+local function corre(nome,de,dir,ate) LP:SetAttribute("Coracoes",3) poe(de) h._v.MoveDirection=dir local alto=0 for i=1,40 do local q=R().Position local n=q+dir*(20/15) local para=ate(n) if not LP.Character:GetAttribute("Mole") then R().AssemblyLinearVelocity=para and V3() or dir*20 if not para then poe(n) end end quadro(1/15) alto=math.max(alto,R().Position.Y) if LP.Character:GetAttribute("Mole") then break end end est(nome,"mole",LP.Character:GetAttribute("Mole"),"parou em",R().Position,"vel",R().AssemblyLinearVelocity) h._v.MoveDirection=V3() R().AssemblyLinearVelocity=V3() anda(5) end
+corre("corrimao do corredor",V3(-9,18,0),V3(1,0,0),function(n) return n.X>3.4 end)
+corre("corrimao da ponta",V3(8,18,24),V3(0,0,-1),function(n) return n.Z<13.4 end)
+corre("parede",V3(-3,3,-10),V3(0,0,-1),function(n) return n.Z<-32.4 end)
+corre("corredor livre nao cai",V3(-3,18,25),V3(0,0,-1),function(n) return false end)
+return fim()`],
+bagunca:[so('Mordomo = 2'),`
+anda(3) local m=workspace.Criaturas.Mordomo local r=m.PrimaryPart
+local function olha(v) LP.Character:SetAttribute("Olhar",v) end
+local function frente(d) poe(V3(-3,3,10)) r.CFrame=look(V3(-3,5,10-d),V3(-3,5,-30)) m.Humanoid._vai=nil end
+-- voadora
+frente(5) olha(V3(0,0,-1)) pastaL.Acao:FireServer("voadora") anda(.25) est("voadora: bicho mole",m:GetAttribute("Mole"),"vel",r.AssemblyLinearVelocity,"eu mole",LP.Character:GetAttribute("Mole"),"vida",LP:GetAttribute("Coracoes"))
+local sobra=0 anda(4.2) for _,j in desc(m,{}) do if j.Name=="MolaJunta" or (j._c=="Motor6D" and j.Enabled==false) then sobra+=1 end end est("bicho levantou",m:GetAttribute("Mole"),m.Humanoid.PlatformStand,"sobras",sobra,"altura",r.Position.Y,"eu",LP.Character:GetAttribute("Mole"))
+-- corrimão
+anda(1) poe(V3(3,18,0)) pastaL.Acao:FireServer("corrimao",V3(1,0,0)) anda(.2) est("corrimao: mole",LP.Character:GetAttribute("Mole"),"altura",R().Position.Y,"vel",R().AssemblyLinearVelocity,"vida",LP:GetAttribute("Coracoes"))
+anda(4) poe(V3(-3,3,10)) pastaL.Acao:FireServer("corrimao",V3(1,0,0)) anda(.2) est("longe do corrimao nao cai",LP.Character:GetAttribute("Mole"))
+pastaL.Acao:FireServer("parede",V3(0,0,1)) anda(.2) est("parede: mole",LP.Character:GetAttribute("Mole"))
+pastaL.Acao:FireServer("parede","x") pastaL.Acao:FireServer("corrimao") anda(.2)
+return fim()`],
+passe:[so(''),`
+usa("Bebê") poe(V3(-3,3,10)) poe(V3(-3,3,2),BIA) LP.Character:SetAttribute("Olhar",V3(0,0,-1)) anda(.05) pastaL.Acao:FireServer("tacar") for i=1,8 do anda(.06) local b=bebeN().PrimaryPart if not LP:GetAttribute("Bebe") and not BIA:GetAttribute("Bebe") then b.CFrame=b.CFrame+b.AssemblyLinearVelocity*.06 end end
+est("Bia agarrou",BIA:GetAttribute("Bebe"),"mole",bebeN():GetAttribute("Mole"),"colide",bebeN().PrimaryPart.CanCollide) return fim()`],
 visita:[so(''),`
 usa("Bebê") while at("Hora")<5 and at("Fase")=="noite" do anda(1) if prompt("Porta da frente") then usa("Porta da frente") anda(1.5) local c={} for _,m in workspace.Criaturas:GetChildren() do c[#c+1]=m.Name end est("abriu",table.concat(c,","),"mole",LP.Character:GetAttribute("Mole"),"porta aberta",not workspace.Casa.PortaDaFrente.Esquerda.Folha.CanCollide) anda(6) est("porta fechou",workspace.Casa.PortaDaFrente.Esquerda.Folha.CanCollide) end end
 -- amigo acorda amigo
@@ -84,4 +119,4 @@ local t=0 while not BIA:GetAttribute("Caido") and t<150 and at("Fase")=="noite" 
 est("Bia caiu",BIA:GetAttribute("Caido"),t,at("Fase"))
 local p=prompt("Bia") if p then poe(p.Parent.Position+V3(2,1,0)) p.Triggered:fire(LP) anda(.3) est("acordou: caido",BIA:GetAttribute("Caido"),"coracoes",BIA:GetAttribute("Coracoes"),"mole",BIA.Character:GetAttribute("Mole")) else diz("sem prompt") end
 return fim()`]};
-const [tr,c]=T[qual];console.log('== '+qual+'\n'+(await roda(`local DOIS=${qual=='dupla'} local SEMENTE=${process.argv[3]||7}\n`+base+c,tr,qual=='celular')).slice(0,4500));process.exit(0)
+const [tr,c]=T[qual];console.log('== '+qual+'\n'+(await roda(`local DOIS=${qual=='dupla'||qual=='passe'} local SEMENTE=${process.argv[3]||7}\n`+base+c,tr,qual=='celular')).slice(0,4500));process.exit(0)

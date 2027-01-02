@@ -99,18 +99,18 @@ encolhe(caixa)
 texto(caixa, "Turno da Meia-Noite", 64, UDim2.new(0.5, -450, 0.5, -210), UDim2.fromOffset(900, 76), { Font = TITULO, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C3(255, 214, 120), ZIndex = 6 })
 texto(caixa, "Você e seus amigos são babás. Cuidem do bebê até as 6h e não deixem as criaturas levarem ele.", 19, UDim2.new(0.5, -330, 0.5, -128), UDim2.fromOffset(660, 50), { TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 6 })
 local TECLAS = {
-	{ "W A S D", "Andar" }, { "Mouse", "Olhar" }, { "Shift", "Correr (faz barulho)" }, { "C", "Agachar" }, { "E", "Usar, pegar, abrir" },
-	{ "Clique", "Bater / empurrar" }, { "Q", "Colocar o bebê no chão" }, { "F", "Lanterna" }, { "R", "Cair mole" }, { "M", "Soltar o mouse" },
+	{ "W A S D", "Andar" }, { "Mouse", "Olhar (M solta o mouse)" }, { "Shift", "Correr (faz barulho)" }, { "C", "Agachar" }, { "E", "Usar, pegar, abrir" },
+	{ "Clique", "Bater / empurrar" }, { "Q", "Colocar o bebê no chão" }, { "V", "Voadora" }, { "T", "TACAR o bebê" }, { "F", "Lanterna" }, { "R", "Cair mole" },
 }
 if TOQUE then
 	TECLAS = {
 		{ "Esquerda", "Arraste para andar" }, { "Direita", "Arraste para olhar" }, { "Correr", "Faz barulho" }, { "Agachar", "Anda sem barulho" }, { "Bater", "Empurra ou usa a frigideira" },
-		{ "Chão", "Coloca o bebê no chão" }, { "Luz", "Lanterna" }, { "Cair", "Cai mole" },
+		{ "Chão", "Coloca o bebê no chão" }, { "Voadora", "Pé na cara do bicho" }, { "Tacar", "Arremessa o bebê" }, { "Cair", "Cai mole" },
 	}
 end
 for i, q in TECLAS do
 	local x, y = (i - 1) % 2, math.floor((i - 1) / 2)
-	local p = UDim2.new(0.5, -330 + x * 340, 0.5, -60 + y * 30)
+	local p = UDim2.new(0.5, -330 + x * 340, 0.5, -66 + y * 29)
 	texto(caixa, q[1], 16, p, UDim2.fromOffset(90, 24), { TextColor3 = C3(255, 214, 120), ZIndex = 6 })
 	texto(caixa, q[2], 16, p + UDim2.fromOffset(96, 0), UDim2.fromOffset(230, 24), { ZIndex = 6 })
 end
@@ -135,6 +135,7 @@ local S = {
 	porta = { "unsheath.wav", 0.45, 0.5 }, pancada = { "collide.wav", 0.5, 1.6 }, tombo = { "collide.wav", 0.8, 0.8 }, tapa = { "swordlunge.wav", 0.7, 0.8 },
 	panela = { "electronicpingshort.wav", 0.55, 1.2 }, grito = { "uuhhh.mp3", 0.45, 1.8 }, viu = { "uuhhh.mp3", 0.3, 1.2 }, carga = { "uuhhh.mp3", 0.22, 1.8 },
 	tarefa = { "electronicpingshort.wav", 1.5, 0.7 }, toc = { "collide.wav", 1.3, 1.5 }, sino = { "electronicpingshort.wav", 0.3, 1.2 },
+	voadora = { "swordlunge.wav", 0.55, 1 }, chute = { "collide.wav", 0.35, 2 }, taca = { "swoosh.wav", 1.2, 1 }, risada = { "uuhhh.mp3", 2.6, 0.8 }, despenca = { "uuhhh.mp3", 1.25, 1 },
 	apagao = { "swoosh.wav", 0.3, 1.2 }, liga = { "electronicpingshort.wav", 0.9, 0.7 }, agua = { "swoosh.wav", 0.6, 0.8 }, choro = { "uuhhh.mp3", 2.1, 0.7 },
 }
 local function som(nome, pos)
@@ -182,6 +183,7 @@ local function corpo()
 	return c, r, c and c:FindFirstChildOfClass("Humanoid")
 end
 Efeito.OnClientEvent:Connect(function(tipo, a, b)
+	-- a e b mudam conforme o tipo
 	local c, r, h = corpo()
 	if tipo == "aviso" then
 		aviso(a, b)
@@ -210,9 +212,19 @@ Efeito.OnClientEvent:Connect(function(tipo, a, b)
 			task.wait()
 		end
 		h.PlatformStand = true
-		r.AssemblyLinearVelocity = a
+		if b then
+			-- passa por cima do corrimão
+			r.CFrame = r.CFrame + V3(0, b, 0)
+		end
+		-- sem empurrão: cai com o embalo que já tinha
+		r.AssemblyLinearVelocity = a or r.AssemblyLinearVelocity * 1.15 + V3(0, 9, 0)
 		r.AssemblyAngularVelocity = V3(math.random() * 16 - 8, math.random() * 10 - 5, math.random() * 16 - 8)
 		som("tombo", r.Position)
+	elseif tipo == "voadora" and r then
+		r.CFrame = CFrame.lookAt(r.Position + V3(0, 0.6, 0), r.Position + V3(0, 0.6, 0) + a)
+		h.PlatformStand = true
+		r.AssemblyLinearVelocity = a * 54 + V3(0, 26, 0)
+		r.AssemblyAngularVelocity = V3(0, 0, 0)
 	elseif tipo == "levanta" and r then
 		local _, y = r.CFrame:ToOrientation()
 		r.CFrame = CF(r.Position + V3(0, 1.6, 0)) * CFrame.Angles(0, y, 0)
@@ -243,7 +255,10 @@ UIS.InputBegan:Connect(function(i, usado)
 		if eu:GetAttribute("Caido") then
 			assiste += 1
 		elseif not solto then
-			Acao:FireServer("bater")
+			-- clique no ar vira voadora
+			local _, _, h = corpo()
+			local noAr = h and h:GetState() == Enum.HumanoidStateType.Freefall
+			Acao:FireServer(noAr and not eu:GetAttribute("Bebe") and "voadora" or "bater")
 		end
 	elseif k == Enum.KeyCode.LeftShift then
 		correndo = true
@@ -253,6 +268,10 @@ UIS.InputBegan:Connect(function(i, usado)
 		Acao:FireServer("lanterna")
 	elseif k == Enum.KeyCode.Q then
 		Acao:FireServer("soltar")
+	elseif k == Enum.KeyCode.V then
+		Acao:FireServer("voadora")
+	elseif k == Enum.KeyCode.T then
+		Acao:FireServer("tacar")
 	elseif k == Enum.KeyCode.R then
 		Acao:FireServer("mole")
 	elseif k == Enum.KeyCode.M then
@@ -320,6 +339,12 @@ if TOQUE then
 	bt("Cair", 256, 104, 50, ESC, function()
 		Acao:FireServer("mole")
 	end)
+	bt("Voadora", 150, 208, 66, C3(190, 110, 30), function()
+		Acao:FireServer("voadora")
+	end)
+	bt("Tacar", 292, 156, 58, C3(190, 110, 30), function()
+		Acao:FireServer("tacar")
+	end)
 	bt("Chão", 226, 160, 50, ESC, function()
 		Acao:FireServer("soltar")
 	end)
@@ -374,7 +399,7 @@ end
 local filtro = RaycastParams.new()
 filtro.FilterType = Enum.RaycastFilterType.Exclude
 local envia, batida, lento, choroSom = 0, 0, 0, 0
-local quedaAntes = 0
+local quedaAntes, velAntes, proxTombo = 0, V3(0, 0, 0), 0
 Run.Stepped:Connect(function(t, dt)
 	Anim.passo(t, dt)
 end)
@@ -468,11 +493,34 @@ Run.RenderStepped:Connect(function(dt)
 		h.UseJumpPower = true
 		-- caiu de muito alto: desmonta no chão
 		local vy = r.AssemblyLinearVelocity.Y
-		if quedaAntes < -62 and vy > -12 and not c:GetAttribute("Mole") then
+		if quedaAntes < -50 and vy > -12 and not c:GetAttribute("Mole") then
 			Acao:FireServer("mole")
 			treme = 0.5
 		end
 		quedaAntes = vy
+		-- correndo de verdade: corrimão derruba por cima, parede derruba para trás
+		local plano = r.AssemblyLinearVelocity * V3(1, 0, 1)
+		if corre and not c:GetAttribute("Mole") and agora > proxTombo then
+			local md = h.MoveDirection
+			local q = r.Position
+			if plano.Magnitude > 13 or velAntes.Magnitude > 13 then
+				local noCorredor = q.X < 4.8 and q.X > 1.6 and md.X > 0.6 and q.Z > -15.5 and q.Z < 12.5
+				local naPonta = q.Z > 12.3 and q.Z < 15.5 and md.Z < -0.6 and q.X > 5 and q.X < 12
+				if q.Y > 16 and q.Y < 22 and (noCorredor or naPonta) then
+					proxTombo = agora + 2
+					Acao:FireServer("corrimao", noCorredor and V3(1, 0, 0) or V3(0, 0, -1))
+				elseif velAntes.Magnitude > 17 and plano.Magnitude < 6 then
+					local u = velAntes.Unit
+					local bate = workspace:Raycast(q, u * 3, filtro)
+					if bate and bate.Instance.CanCollide and bate.Instance.Anchored then
+						proxTombo = agora + 3
+						treme = 0.6
+						Acao:FireServer("parede", u)
+					end
+				end
+			end
+		end
+		velAntes = plano
 	end
 	envia += dt
 	if envia > 0.12 and c then
@@ -529,6 +577,7 @@ Run.RenderStepped:Connect(function(dt)
 	bebeT.TextColor3 = (leva or choro >= 70) and CORES.ruim or CORES.normal
 	if TOQUE then
 		botoes["Chão"].Visible = eu:GetAttribute("Bebe") == true
+		botoes.Tacar.Visible = eu:GetAttribute("Bebe") == true
 		botoes.Correr.BackgroundColor3 = correndo and C3(60, 140, 90) or C3(28, 32, 54)
 		botoes.Agachar.BackgroundColor3 = agachado and C3(60, 140, 90) or C3(28, 32, 54)
 	end
@@ -548,7 +597,7 @@ Run.RenderStepped:Connect(function(dt)
 			table.insert(I, "Ursinho")
 		end
 		if eu:GetAttribute("Bebe") and not TOQUE then
-			table.insert(I, "Q: colocar o bebê no chão")
+			table.insert(I, "T: tacar o bebê   |   Q: pôr no chão")
 		end
 	end
 	itens.Text = table.concat(I, "   |   ")

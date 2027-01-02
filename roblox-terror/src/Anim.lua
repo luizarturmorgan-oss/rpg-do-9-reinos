@@ -43,11 +43,11 @@ local function boneco(m, t, dt)
 	local novo = f.vel:Lerp(v, math.min(1, dt * 14))
 	local ac = r.CFrame:VectorToObjectSpace((novo - f.vel) / dt)
 	f.vel = novo
-	local puxa = ac * -1.6 - f.mola * 95 - f.vm * 6
+	local puxa = ac * -2.5 - f.mola * 62 - f.vm * 3.6
 	f.vm = f.vm + puxa * dt
 	f.mola = f.mola + f.vm * dt
-	if f.mola.Magnitude > 1.1 then
-		f.mola = f.mola.Unit * 1.1
+	if f.mola.Magnitude > 1.5 then
+		f.mola = f.mola.Unit * 1.5
 	end
 	local k = f.mola
 	local chao = V3(novo.X, 0, novo.Z).Magnitude
@@ -62,7 +62,7 @@ local function boneco(m, t, dt)
 	local s, c = sin(p), cos(p)
 	local resp = sin(t * 2 + f.fase * 0.02) * 0.04
 
-	local raizT, cab = A(-a * 0.22 + k.Z * 0.5, 0, s * 0.07 * a - k.X * 0.5), A(a * 0.15 - k.Z * 0.9 + resp, 0, k.X * 0.9 + c * 0.1 * a)
+	local raizT, cab = A(-a * 0.22 + k.Z * 0.5, 0, s * 0.16 * a - k.X * 0.6), A(a * 0.15 - k.Z * 1.1 + resp + sin(p * 2) * 0.16 * a, 0, k.X * 1.1 + c * 0.24 * a)
 	local qd, qe = s * 1.05 * a + a * 0.2, -s * 1.05 * a + a * 0.2
 	local jd, je = -(0.12 + math.max(0, -c) * 1.5 * a), -(0.12 + math.max(0, c) * 1.5 * a)
 	local od, oe = A(-s * 1.1 * a - k.Z * 1.3 + resp, 0, 0.12 + math.abs(k.X) * 0.8 + a * 0.15), A(s * 1.1 * a - k.Z * 1.3 - resp, 0, -0.12 - math.abs(k.X) * 0.8 - a * 0.15)
@@ -108,6 +108,13 @@ local function boneco(m, t, dt)
 	elseif m.Name == "Bailarina" then
 		od, oe = A(0.4, 0, 1.1), A(0.4, 0, -1.1)
 		cd, ce = 1.1, 1.1
+	end
+	if pose == "voadora" then
+		-- deitado no ar com o pé na frente
+		raizT, cab = A(1.25, 0, 0), A(-0.7, 0, 0)
+		qd, qe, jd, je = 0.3, 1.1, -0.05, -1.9
+		od, oe = A(-0.5 + sin(t * 25) * 0.3, 0, 1.2), A(-0.5 - sin(t * 25) * 0.3, 0, -1.2)
+		cd, ce = 0.3, 0.3
 	end
 	if m:GetAttribute("Preso") then
 		raizT, cab = A(0, 0, sin(t * 9) * 0.3), A(0.3, 0, sin(t * 19) * 0.4)

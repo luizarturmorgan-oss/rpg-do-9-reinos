@@ -136,8 +136,19 @@ local function largaSolda()
 	dono = nil
 	Estado:SetAttribute("Levando", nil)
 end
+local voo = nil -- o bebê arremessado: {quem, ini}
+local function pousa()
+	if voo then
+		voo = nil
+		Bonecos.mole(bebe, false)
+		bebe:SetAttribute("Mole", nil)
+		bebe.PrimaryPart.CanCollide = false
+		bebe.PrimaryPart.Massless = true
+	end
+end
 -- põe o bebê sentado no chão embaixo do ponto
 local function soltaBebe(pos)
+	pousa()
 	largaSolda()
 	local p = RaycastParams.new()
 	p.FilterType = Enum.RaycastFilterType.Include
@@ -150,6 +161,7 @@ local function soltaBebe(pos)
 	bebe:SetAttribute("Pose", "chao")
 end
 local function pegaBebe(quem, torso, onde)
+	pousa()
 	largaSolda()
 	dono = quem
 	local r = bebe.PrimaryPart
@@ -203,7 +215,7 @@ local function sai(pl)
 	end
 end
 -- derruba mole e arremessa. dano=true tira um coração
-local function derruba(pl, vel, dano, tempo)
+local function derruba(pl, vel, dano, tempo, sobe)
 	local r, c = raizDe(pl)
 	local f = ficha[pl]
 	if not r or c:GetAttribute("Mole") then
@@ -214,7 +226,8 @@ local function derruba(pl, vel, dano, tempo)
 		soltaBebe(r.Position)
 	end
 	molenga(c, true)
-	Efeito:FireClient(pl, "voa", vel)
+	c:SetAttribute("Pose", nil)
+	Efeito:FireClient(pl, "voa", vel, sobe)
 	som("tombo", r.Position)
 	if dano then
 		local k = math.max(0, (pl:GetAttribute("Coracoes") or 1) - 1)
@@ -471,11 +484,43 @@ local function largaDaCriatura(mon)
 		avisa("O bebê se soltou! Peguem ele!", "bom")
 	end
 end
-local function atordoa(mon, t)
+-- derruba a criatura mole, voando. ela levanta sozinha depois de t segundos
+local function nocauteia(mon, vel, t, barulhoDe)
 	largaDaCriatura(mon)
 	mon.empurroes = 0
 	parado(mon, t, "tonto")
-	som("panela", mon.r.Position)
+	som(barulhoDe or "panela", mon.r.Position)
+	Efeito:FireAllClients("treme", mon.r.Position)
+	mon.caiu = (mon.caiu or 0) + 1
+	local vez = mon.caiu
+	if not mon.m:GetAttribute("Mole") then
+		mon.m:SetAttribute("Mole", true)
+		mon.h.PlatformStand = true
+		Bonecos.mole(mon.m, true)
+	end
+	mon.r.AssemblyLinearVelocity = vel
+	mon.r.AssemblyAngularVelocity = V3(math.random() * 14 - 7, math.random() * 10 - 5, math.random() * 14 - 7)
+	task.delay(t - 0.3, function()
+		if not mon.m.Parent or mon.caiu ~= vez then
+			return
+		end
+		local q = mon.r.Position
+		local p = RaycastParams.new()
+		p.FilterType = Enum.RaycastFilterType.Include
+		p.FilterDescendantsInstances = { Casa }
+		local x, z = math.clamp(q.X, -42, 42), math.clamp(q.Z, -32, 32)
+		local chao = workspace:Raycast(V3(x, q.Y + 1, z), V3(0, -24, 0), p)
+		local y = chao and chao.Position.Y or (q.Y > 13 and 15 or 0)
+		Bonecos.mole(mon.m, false)
+		local olha = mon.r.CFrame.LookVector * PLANO
+		local pe = V3(x, y + mon.alt + 0.1, z)
+		mon.m:PivotTo(CFrame.lookAt(pe, pe + (olha.Magnitude > 0.1 and olha.Unit or V3(0, 0, -1))))
+		mon.r.AssemblyLinearVelocity = V3(0, 0, 0)
+		mon.r.AssemblyAngularVelocity = V3(0, 0, 0)
+		mon.h.PlatformStand = false
+		mon.m:SetAttribute("Mole", nil)
+		mon.cam = nil
+	end)
 end
 local function roubaBebe(mon)
 	pegaBebe(mon.m, mon.m.Torso, CF(0.2, 0.2, -1.1))
@@ -515,6 +560,11 @@ local function agarra(mon, pl)
 	c:SetAttribute("Preso", nil)
 	r.Anchored = false
 	r:SetNetworkOwner(pl)
+	-- um amigo derrubou a criatura na hora: salvo, só cai
+	if not mon.m.Parent or mon.m:GetAttribute("Mole") then
+		derruba(pl, V3(0, 8, 0), false, 1.2)
+		return
+	end
 	local lado = (math.random() - 0.5) * 50
 	derruba(pl, frenteM.LookVector * 62 + frenteM.RightVector * lado + V3(0, 32, 0), true)
 	if tinha and fase == "noite" and mon.m.Parent and agora() < mon.ate + 1 then
@@ -649,12 +699,12 @@ local function pensa(mon)
 				return
 			end
 			destino, vel = r.Position, mon.t.corre
-		elseif bebe and not dono and ((bebe.PrimaryPart.Position - pos).Magnitude < 32 and ve(pos, bebe.PrimaryPart.Position)) then
+		elseif bebe and not dono and not voo and ((bebe.PrimaryPart.Position - pos).Magnitude < 32 and ve(pos, bebe.PrimaryPart.Position)) then
 			destino, vel = bebe.PrimaryPart.Position, mon.t.corre * 0.8
 			if (destino - pos).Magnitude < 7 then
 				parado(mon, 1.6, "pega")
 				task.wait(1.6)
-				if not dono and mon.m.Parent and mon.m:GetAttribute("Pose") ~= "tonto" and fase == "noite" and (bebe.PrimaryPart.Position - mon.r.Position).Magnitude < 8 then
+				if not dono and not voo and mon.m.Parent and mon.m:GetAttribute("Pose") ~= "tonto" and fase == "noite" and (bebe.PrimaryPart.Position - mon.r.Position).Magnitude < 8 then
 					roubaBebe(mon)
 				end
 				return
@@ -885,6 +935,7 @@ local function limpa()
 	end
 	daRodada = {}
 	largaSolda()
+	voo = nil
 	if bebe then
 		bebe:Destroy()
 		bebe = nil
@@ -943,6 +994,11 @@ local function comeca()
 	end
 	energia(true)
 	bebe = Bonecos.bebe()
+	for _, p in bebe:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CollisionGroup = "Bonecos"
+		end
+	end
 	bebe.PrimaryPart.Anchored = true
 	bebe:PivotTo(Casa.Berco.CFrame * CF(0, 1.1, 0) * CFrame.Angles(0, rad(-90), 0))
 	bebe:SetAttribute("Pose", "chao")
@@ -1024,7 +1080,167 @@ for _, a in Casa:GetChildren() do
 end
 
 -- ---------- pedidos dos jogadores ----------
+-- esbarrou numa porta: a voadora abre ou arromba
+local function chutaPorta(pos, dir)
+	for _, d in portas do
+		if not d.aberta and not d.quebrada and (d.fe.Position - pos).Magnitude < 6.5 then
+			batePorta(d, dir, 2)
+			return true
+		end
+	end
+	return false
+end
+local function empurraSoltos(pos, raio, vel)
+	for _, p in workspace:GetPartBoundsInRadius(pos, raio) do
+		if p.Name == "Solto" and not p.Anchored then
+			p.AssemblyLinearVelocity = vel
+			p.AssemblyAngularVelocity = V3(math.random() * 16 - 8, math.random() * 16 - 8, math.random() * 16 - 8)
+		end
+	end
+end
 local FAZ = {
+	-- pulo com os dois pés: nocauteia criatura, derruba amigo, arromba porta. e você cai junto
+	voadora = function(pl, r, c)
+		local f = ficha[pl]
+		if fase ~= "noite" or not emPe(pl) or f.escondido or c:GetAttribute("Preso") or agora() < (f.voadora or 0) then
+			return
+		end
+		if dono == pl then
+			Efeito:FireClient(pl, "aviso", "Com o bebê no colo não dá! Taque ele primeiro.", "normal")
+			return
+		end
+		f.voadora = agora() + 2.4
+		local dir = ((c:GetAttribute("Olhar") or r.CFrame.LookVector) * PLANO)
+		dir = dir.Magnitude > 0.1 and dir.Unit or r.CFrame.LookVector
+		c:SetAttribute("Pose", "voadora")
+		Efeito:FireClient(pl, "voadora", dir)
+		som("voadora", r.Position)
+		task.spawn(function()
+			local ini, acertou = agora(), false
+			while agora() - ini < 0.75 and c.Parent and not acertou and emPe(pl) do
+				task.wait(0.04)
+				if fase ~= "noite" then
+					break
+				end
+				local pos = r.Position + dir * 1.5
+				for _, mon in vivos do
+					local d = mon.r.Position - pos
+					if (d * PLANO).Magnitude < 5 and math.abs(d.Y) < 6.5 and not mon.m:GetAttribute("Mole") then
+						nocauteia(mon, dir * 62 + V3(0, 30, 0), 4, "chute")
+						avisa("VOADORA de " .. pl.DisplayName .. "!", "bom")
+						acertou = true
+						break
+					end
+				end
+				for outro in ficha do
+					local q = raizDe(outro)
+					if not acertou and outro ~= pl and q and emPe(outro) and (q.Position - pos).Magnitude < 4 then
+						derruba(outro, dir * 44 + V3(0, 24, 0), false, 1.6)
+						som("chute", q.Position)
+						acertou = true
+					end
+				end
+				empurraSoltos(pos, 4, dir * 46 + V3(0, 20, 0))
+				if not acertou and chutaPorta(pos, dir) then
+					acertou = true
+				end
+			end
+			c:SetAttribute("Pose", nil)
+			if emPe(pl) then
+				derruba(pl, acertou and dir * -12 + V3(0, 16, 0) or nil, false, 1.3)
+			end
+		end)
+	end,
+	-- taca o bebê: nocauteia criatura, amigo perto agarra no ar, e ele quica sem se machucar
+	tacar = function(pl, r, c)
+		if dono ~= pl or fase ~= "noite" or not emPe(pl) or ficha[pl].escondido then
+			return
+		end
+		local olha = c:GetAttribute("Olhar") or r.CFrame.LookVector
+		c:SetAttribute("Golpe", (c:GetAttribute("Golpe") or 0) + 1)
+		largaSolda()
+		local b = bebe.PrimaryPart
+		local esse = { quem = pl, ini = agora() }
+		voo = esse
+		local meu = bebe
+		b.Anchored = false
+		b.Massless = false
+		b.CanCollide = true
+		-- sai da frente do peito, mas nunca do outro lado de uma parede
+		local saida = r.Position + V3(0, 1, 0)
+		if ve(saida, saida + olha * 2.5) then
+			saida = saida + olha * 1.6
+		end
+		bebe:PivotTo(CFrame.lookAt(saida, saida + olha))
+		bebe:SetAttribute("Pose", "colo")
+		bebe:SetAttribute("Mole", true)
+		Bonecos.mole(bebe, true)
+		b:SetNetworkOwner(nil)
+		b.AssemblyLinearVelocity = olha * 62 + V3(0, 16, 0)
+		b.AssemblyAngularVelocity = V3(math.random() * 20 - 10, math.random() * 12 - 6, math.random() * 20 - 10)
+		som("taca", saida)
+		task.spawn(function()
+			local lento = 0
+			while voo == esse and bebe == meu do
+				local dt = task.wait(0.04)
+				if voo ~= esse or bebe ~= meu then
+					return
+				end
+				local pos, v = b.Position, b.AssemblyLinearVelocity
+				for _, mon in vivos do
+					local d = mon.r.Position - pos
+					if (d * PLANO).Magnitude < 3.6 and math.abs(d.Y) < 5.5 and not mon.m:GetAttribute("Mole") then
+						local para = v * PLANO
+						para = para.Magnitude > 2 and para.Unit or olha
+						nocauteia(mon, para * 55 + V3(0, 28, 0), 4.5, "chute")
+						b.AssemblyLinearVelocity = para * -16 + V3(0, 24, 0)
+						som("risada", pos)
+						avisa("NENENZADA! O bebê adorou.", "bom")
+						Estado:SetAttribute("Choro", math.max(0, Estado:GetAttribute("Choro") - 15))
+						break
+					end
+				end
+				for outro in ficha do
+					local q, oc = raizDe(outro)
+					if outro ~= pl and q and emPe(outro) and not ficha[outro].escondido and (q.Position - pos).Magnitude < 4.5 then
+						pegaBebe(outro, oc.Torso, CF(-0.5, 0.35, -0.85) * CFrame.Angles(0, rad(200), 0))
+						avisa(outro.DisplayName .. " agarrou o bebê no ar!", "bom")
+						return
+					end
+				end
+				lento = v.Magnitude < 4 and lento + dt or 0
+				if lento > 0.35 or agora() - esse.ini > 5 or pos.Y < -4 then
+					soltaBebe(V3(pos.X, math.max(pos.Y, 0.5), pos.Z))
+					barulho(pos, 2)
+					return
+				end
+			end
+		end)
+	end,
+	-- correu para cima do corrimão: passa por cima e despenca
+	corrimao = function(pl, r, _, dir)
+		local q = r.Position
+		if typeof(dir) ~= "Vector3" or not (dir.Magnitude > 0.5 and dir.Magnitude < 2) or not emPe(pl) or ficha[pl].escondido then
+			return
+		end
+		if q.Y < 16 or q.Y > 24 or q.X < 0.5 or q.X > 12.5 or q.Z < -18 or q.Z > 17 then
+			return
+		end
+		som("despenca", q)
+		Efeito:FireAllClients("aviso", pl.DisplayName .. " caiu do corrimão igual um saco de batata", "normal")
+		derruba(pl, (dir * PLANO).Unit * 30 + V3(0, 20, 0), false, 3, 2.6)
+	end,
+	-- deu de cara na parede correndo
+	parede = function(pl, r, _, dir)
+		local f = ficha[pl]
+		if typeof(dir) ~= "Vector3" or not (dir.Magnitude > 0.5 and dir.Magnitude < 2) or not emPe(pl) or f.escondido or agora() < (f.parede or 0) then
+			return
+		end
+		f.parede = agora() + 3
+		som("pancada", r.Position)
+		barulho(r.Position, 2)
+		derruba(pl, (dir * PLANO).Unit * -18 + V3(0, 14, 0), false, 1.5)
+	end,
 	olhar = function(pl, _, c, v, agachado)
 		if typeof(v) == "Vector3" and v.Magnitude > 0.5 and v.Magnitude < 2 then
 			c:SetAttribute("Olhar", v.Unit)
@@ -1048,7 +1264,7 @@ local FAZ = {
 	end,
 	mole = function(pl)
 		if emPe(pl) and not pl:GetAttribute("Escondido") then
-			derruba(pl, V3(0, 6, 0), false, 1.6)
+			derruba(pl, nil, false, 1.6)
 		end
 	end,
 	bater = function(pl, r, c)
@@ -1068,12 +1284,12 @@ local FAZ = {
 			if naFrente(mon.r.Position) and mon.m:GetAttribute("Pose") ~= "tonto" then
 				if panela then
 					pl:SetAttribute("Panela", panela > 1 and panela - 1 or nil)
-					atordoa(mon, 4.5)
+					nocauteia(mon, olha * 42 + V3(0, 26, 0), 4.5)
 				else
 					mon.empurroes += 1
 					som("tapa", mon.r.Position)
 					if mon.leva and mon.empurroes >= 3 then
-						atordoa(mon, 2.5)
+						nocauteia(mon, olha * 22 + V3(0, 14, 0), 2.8, "tapa")
 					end
 				end
 				return
@@ -1086,11 +1302,7 @@ local FAZ = {
 				return
 			end
 		end
-		for _, p in workspace:GetPartBoundsInRadius(r.Position + olha * 3, 4) do
-			if p.Name == "Solto" and not p.Anchored then
-				p.AssemblyLinearVelocity = olha * 34 + V3(0, 16, 0)
-			end
-		end
+		empurraSoltos(r.Position + olha * 3, 4.5, olha * 40 + V3(0, 18, 0))
 	end,
 }
 Acao.OnServerEvent:Connect(function(pl, nome, ...)

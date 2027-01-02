@@ -240,7 +240,8 @@ function Bonecos.mole(m, ligar)
 					s.Name = "MolaJunta"
 					s.Attachment0, s.Attachment1 = a, b
 					s.LimitsEnabled = true
-					s.UpperAngle = j.Name == "Neck" and 35 or 75
+					s.UpperAngle = j.Name == "Neck" and 60 or 120
+					s.MaxFrictionTorque = 0
 					s.Parent = p
 				end
 			else
